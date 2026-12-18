@@ -1,11 +1,22 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft, SlidersHorizontal } from "lucide-react";
 import FilterSidebar from "../components/marketplace/FilterSidebar";
 import MobileFilterDrawer from "../components/marketplace/MobileFilterDrawer";
 import MarketplaceCard from "../components/marketplace/MarketplaceCard";
-import { mockListings } from "../data/listings";
+import { api } from "../lib/apiClient";
+
+// Parse a followers string like "300K" / "120,000" into a number.
+function toFollowersCount(listing) {
+  if (typeof listing.followersCount === "number") return listing.followersCount;
+  const raw = String(listing.followers || "").trim().toLowerCase();
+  const num = parseFloat(raw.replace(/[, ]/g, ""));
+  if (isNaN(num)) return 0;
+  if (raw.includes("k")) return num * 1000;
+  if (raw.includes("m")) return num * 1000000;
+  return num;
+}
 
 const defaultFilters = {
   search: "",
@@ -20,9 +31,24 @@ const defaultFilters = {
 export default function MarketplacePage() {
   const [filters, setFilters] = useState(defaultFilters);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [listings, setListings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        setListings(await api.get("/api/listings"));
+      } catch (err) {
+        setLoadError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
 
   const filteredListings = useMemo(() => {
-    return mockListings.filter((listing) => {
+    return listings.filter((listing) => {
       // Search filter
       if (filters.search) {
         const searchLower = filters.search.toLowerCase();
@@ -49,7 +75,7 @@ export default function MarketplacePage() {
       // Min followers
       if (filters.minFollowers) {
         const minNum = parseInt(filters.minFollowers.replace(/,/g, ""), 10);
-        if (!isNaN(minNum) && listing.followersCount < minNum) {
+        if (!isNaN(minNum) && toFollowersCount(listing) < minNum) {
           return false;
         }
       }
@@ -71,7 +97,7 @@ export default function MarketplacePage() {
 
       return true;
     });
-  }, [filters]);
+  }, [filters, listings]);
 
   const resetFilters = () => setFilters(defaultFilters);
 
@@ -133,7 +159,15 @@ export default function MarketplacePage() {
               </p>
             </div>
 
-            {filteredListings.length > 0 ? (
+            {loading ? (
+              <div className="flex items-center justify-center py-20 text-gray-500">
+                Loading listings…
+              </div>
+            ) : loadError ? (
+              <div className="flex items-center justify-center py-20 text-red-600">
+                {loadError}
+              </div>
+            ) : filteredListings.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                 {filteredListings.map((listing, index) => (
                   <MarketplaceCard key={listing.id} listing={listing} index={index} />

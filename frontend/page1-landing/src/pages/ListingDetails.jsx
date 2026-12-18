@@ -1,11 +1,16 @@
 import React, { useState, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, DollarSign, ShieldAlert, MessageSquare, TrendingUp, Users, MapPin, Eye, FileText, CheckCircle, CreditCard, Lock, ShieldCheck, X, Flame } from "lucide-react";
 import PlatformIcon from "../components/marketplace/PlatformIcon";
+import { API_BASE } from "../lib/api";
+import { api } from "../lib/apiClient";
+import { useAuth } from "../context/AuthContext";
 
 export default function ListingDetailsPage() {
   const { id } = useParams();
-  const listingId = parseInt(id, 10);
+  const listingId = id;
+  const { user } = useAuth();
+  const navigate = useNavigate();
 
   const [listing, setListing] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -32,7 +37,7 @@ export default function ListingDetailsPage() {
 
   useEffect(() => {
     setLoading(true);
-    fetch(`http://localhost:5000/api/listings/${id}`)
+    fetch(`${API_BASE}/api/listings/${id}`)
       .then((res) => {
         if (!res.ok) throw new Error("Failed to fetch listing from database");
         return res.json();
@@ -50,8 +55,7 @@ export default function ListingDetailsPage() {
   }, [id]);
 
   const handleWatch = () => {
-    fetch(`http://localhost:5000/api/listings/${listingId}/watch`, { method: "POST" })
-      .then(res => res.json())
+    api.post(`/api/listings/${listingId}/watch`)
       .then(data => setWatchCount(data.watchCount))
       .catch(err => console.error(err));
   };
@@ -63,21 +67,23 @@ export default function ListingDetailsPage() {
       return;
     }
 
-    fetch(`http://localhost:5000/api/listings/${listingId}/offers`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ buyerName, offerAmount })
-    })
-      .then(res => {
-        if (!res.ok) throw new Error("Failed to submit offer");
-        return res.json();
-      })
+    api.post(`/api/listings/${listingId}/offers`, { buyerName, offerAmount })
       .then(data => {
         setOffers(data);
         setBuyerName("");
         setOfferAmount("");
       })
       .catch(err => alert(err.message));
+  };
+
+  // Open the buy flow, redirecting to login first if needed.
+  const handleBuyClick = () => {
+    if (!user) {
+      navigate("/login", { state: { from: `/marketplace/${listingId}` } });
+      return;
+    }
+    setEmail(user.email || "");
+    setShowPaymentModal(true);
   };
 
   const handlePaySubmit = (e) => {
@@ -87,24 +93,10 @@ export default function ListingDetailsPage() {
       return;
     }
 
-    fetch("http://localhost:5000/api/checkout", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        email,
-        cardNumber,
-        expiry,
-        cvv,
-        listingId
-      })
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("Payment checkout failed");
-        return res.json();
-      })
-      .then((data) => {
+    // Card details are collected for realism but never sent/stored —
+    // the backend only needs the listing and the delivery email.
+    api.post(`/api/checkout`, { listingId, email })
+      .then(() => {
         setPaymentSuccess(true);
         setShowPaymentModal(false);
       })
@@ -387,12 +379,29 @@ export default function ListingDetailsPage() {
               </div>
 
               <div className="space-y-3 mb-6">
-                <button
-                  onClick={() => setShowPaymentModal(true)}
-                  className="flex items-center justify-center gap-2 w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold py-3.5 px-6 rounded-xl hover:shadow-lg hover:shadow-purple-100 transition-all duration-200 cursor-pointer"
-                >
-                  <DollarSign size={18} /> Buy Instantly
-                </button>
+                {listing.status === "sold" ? (
+                  <button
+                    disabled
+                    className="flex items-center justify-center gap-2 w-full bg-gray-200 text-gray-500 font-bold py-3.5 px-6 rounded-xl cursor-not-allowed"
+                  >
+                    Sold
+                  </button>
+                ) : listing.status === "pending" ? (
+                  <button
+                    disabled
+                    title="Awaiting admin verification"
+                    className="flex items-center justify-center gap-2 w-full bg-amber-100 text-amber-700 font-bold py-3.5 px-6 rounded-xl cursor-not-allowed"
+                  >
+                    <ShieldAlert size={18} /> Pending verification
+                  </button>
+                ) : (
+                  <button
+                    onClick={handleBuyClick}
+                    className="flex items-center justify-center gap-2 w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold py-3.5 px-6 rounded-xl hover:shadow-lg hover:shadow-purple-100 transition-all duration-200 cursor-pointer"
+                  >
+                    <DollarSign size={18} /> Buy Instantly
+                  </button>
+                )}
                 <Link
                   to="/messages"
                   state={{ sellerUsername: listing.username }}

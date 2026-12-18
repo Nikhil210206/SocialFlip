@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useNavigate } from "react-router-dom";
 import { UploadCloud, X, FileImage, ShieldAlert, CheckCircle2 } from "lucide-react";
 import { listingSchema } from "../lib/schema";
+import { api } from "../lib/apiClient";
+import { useAuth } from "../context/AuthContext";
 import {
   DEFAULT_FOLLOWERS_COUNT,
   DEFAULT_ENGAGEMENT_RATE,
@@ -34,8 +37,17 @@ function formatBytes(bytes) {
 }
 
 export default function SellPage() {
+  const { user, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      navigate("/login", { state: { from: "/sell" } });
+    }
+  }, [authLoading, user, navigate]);
   const [uploadedFiles, setUploadedFiles] = useState([]);
   const [isDragging, setIsDragging] = useState(false);
   const [localError, setLocalError] = useState(null);
@@ -154,14 +166,28 @@ export default function SellPage() {
 
   const onSubmit = async (data) => {
     setIsSubmitting(true);
+    setSubmitError(null);
     try {
-      console.log("Submitting Listing Data:", data);
-      await new Promise((resolve) => setTimeout(resolve, 800));
+      // Map the form fields to the backend listing shape. Screenshots are
+      // not uploaded (no media backend yet) — only metadata is sent.
+      await api.post("/api/listings", {
+        title: data.listingTitle,
+        platform: data.platform,
+        username: data.usernameHandle,
+        category: data.nicheCategory,
+        country: data.primaryAudienceCountry,
+        followersCount: data.followersCount,
+        followers: Number(data.followersCount || 0).toLocaleString("en-US"),
+        engagement: String(data.engagementRate ?? ""),
+        price: data.askingPrice,
+        monetized: !!data.isMonetized,
+        description: data.description,
+      });
       setSuccess(true);
       reset(defaultValues);
       setUploadedFiles([]);
     } catch (e) {
-      console.error(e);
+      setSubmitError(e.message);
     } finally {
       setIsSubmitting(false);
     }
@@ -200,6 +226,12 @@ export default function SellPage() {
       <main className="max-w-3xl mx-auto px-4 py-10">
         <div className="rounded-2xl p-6 sm:p-8 bg-white shadow-sm border border-gray-150">
           <h1 className="text-2xl font-bold text-gray-900 mb-6">List Your Social Account</h1>
+
+          {submitError && (
+            <div className="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+              {submitError}
+            </div>
+          )}
 
           <form onSubmit={handleSubmit(onSubmit)} noValidate>
             {/* 1. Basic Info */}
