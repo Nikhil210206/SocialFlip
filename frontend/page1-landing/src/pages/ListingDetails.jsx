@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, DollarSign, ShieldAlert, MessageSquare, TrendingUp, Users, MapPin, Eye, FileText, CheckCircle, CreditCard, Lock, ShieldCheck, X, Flame } from "lucide-react";
 import PlatformIcon from "../components/marketplace/PlatformIcon";
+import { API_BASE } from "../lib/api";
 
 export default function ListingDetailsPage() {
   const { id } = useParams();
@@ -32,7 +33,7 @@ export default function ListingDetailsPage() {
 
   useEffect(() => {
     setLoading(true);
-    fetch(`http://localhost:5000/api/listings/${id}`)
+    fetch(`${API_BASE}/api/listings/${id}`)
       .then((res) => {
         if (!res.ok) throw new Error("Failed to fetch listing from database");
         return res.json();
@@ -50,7 +51,7 @@ export default function ListingDetailsPage() {
   }, [id]);
 
   const handleWatch = () => {
-    fetch(`http://localhost:5000/api/listings/${listingId}/watch`, { method: "POST" })
+    fetch(`${API_BASE}/api/listings/${listingId}/watch`, { method: "POST" })
       .then(res => res.json())
       .then(data => setWatchCount(data.watchCount))
       .catch(err => console.error(err));
@@ -63,7 +64,7 @@ export default function ListingDetailsPage() {
       return;
     }
 
-    fetch(`http://localhost:5000/api/listings/${listingId}/offers`, {
+    fetch(`${API_BASE}/api/listings/${listingId}/offers`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ buyerName, offerAmount })
@@ -87,7 +88,7 @@ export default function ListingDetailsPage() {
       return;
     }
 
-    fetch("http://localhost:5000/api/checkout", {
+    fetch(`${API_BASE}/api/checkout`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json"

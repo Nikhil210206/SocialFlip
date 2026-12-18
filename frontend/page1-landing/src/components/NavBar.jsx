@@ -8,6 +8,8 @@ const NAV_LINKS = [
     { name: "Marketplace", path: "/marketplace" },
     { name: "Messages", path: "/messages" },
     { name: "Dashboard", path: "/dashboard" },
+    { name: "Profile", path: "/profile" },
+    { name: "Orders", path: "/orders" },
     { name: "Sell", path: "/sell" },
 ];
 

@@ -8,6 +8,8 @@ import ListingDetailsPage from './pages/ListingDetails'
 import MessagesPage from './pages/Messages'
 import SellPage from './pages/Sell'
 import DashboardPage from './pages/Dashboard'
+import ProfilePage from './pages/Profile'
+import OrdersPage from './pages/Orders'
 
 function App() {
   const location = useLocation();
@@ -24,6 +26,8 @@ function App() {
           <Route path="/messages" element={<MessagesPage />} />
           <Route path="/sell" element={<SellPage />} />
           <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/orders" element={<OrdersPage />} />
         </Routes>
       </main>
       {!hideNavAndFooter && <Footer />}
