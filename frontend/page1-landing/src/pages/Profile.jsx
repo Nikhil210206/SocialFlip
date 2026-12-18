@@ -1,5 +1,7 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { api } from "../lib/apiClient";
+import { useAuth } from "../context/AuthContext";
 import {
   FiEye,
   FiEyeOff,
@@ -161,15 +163,43 @@ function ListingCard({ icon, title, username, followers, engagement, price, stat
   );
 }
 
-const PROFILE_LISTINGS = [
-  { icon: "youtube", title: "Tech YouTube Channel with 120k Subscribers", username: "@TechSavvyAlex", followers: "120.0K followers", engagement: "4% engagement", price: "$7,500", status: "Active" },
-  { icon: "instagram", title: "Travel Instagram Page with 50k Followers", username: "@wanderlust.sophia", followers: "50.0K followers", engagement: "3% engagement", price: "$2,800", status: "Active" },
-  { icon: "pinterest", title: "Fashion Pinterest Board with 90k Monthly Views", username: "@stylebyalex", followers: "15.0K followers", engagement: "4% engagement", price: "$950", status: "Active" },
-  { icon: "tiktok", title: "Fitness TikTok with 300k Followers", username: "@fitwithdavid", followers: "300.0K followers", engagement: "5% engagement", price: "$12,000", status: "Pending" },
-  { icon: "twitch", title: "Music Twitch Channel with 20k Followers", username: "@SophiaBeats", followers: "20.0K followers", engagement: "6% engagement", price: "$3,800", status: "Sold" },
-];
+const STATUS_LABEL = { verified: "Active", pending: "Pending", sold: "Sold" };
+const money = (n) => `$${Number(n || 0).toLocaleString("en-US")}`;
 
 export default function ProfilePage() {
+  const { user, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
+  const [listings, setListings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      navigate("/login", { state: { from: "/profile" } });
+      return;
+    }
+    (async () => {
+      try {
+        setListings(await api.get("/api/listings?mine=1"));
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [user, authLoading, navigate]);
+
+  const total = listings.length;
+  const active = listings.filter((l) => l.status === "verified").length;
+  const sold = listings.filter((l) => l.status === "sold").length;
+  const totalValue = listings
+    .filter((l) => l.status !== "sold")
+    .reduce((sum, l) => sum + Number(l.price || 0), 0);
+  const earned = listings
+    .filter((l) => l.status === "sold")
+    .reduce((sum, l) => sum + Number(l.price || 0), 0);
+
   return (
     <div className="min-h-screen bg-[#f8f8fb]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8">
@@ -191,23 +221,46 @@ export default function ProfilePage() {
 
       <div className="max-w-[1500px] mx-auto px-6 lg:px-8 pb-16">
         <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <StatsCard title="Total Listings" value="5" />
-          <StatsCard title="Active Listings" value="3" />
-          <StatsCard title="Sold" value="1" />
-          <StatsCard title="Total Value" value="$27,050" />
+          <StatsCard title="Total Listings" value={String(total)} />
+          <StatsCard title="Active Listings" value={String(active)} />
+          <StatsCard title="Sold" value={String(sold)} />
+          <StatsCard title="Total Value" value={money(totalValue)} />
         </div>
 
         <div className="mt-6 bg-white border border-gray-200 rounded-xl shadow-sm p-5">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <BalanceCard title="Earned" amount="$0.00" />
+            <BalanceCard title="Earned" amount={money(earned)} />
             <BalanceCard title="Withdrawn" amount="$0.00" />
-            <BalanceCard title="Available" amount="$0.00" />
+            <BalanceCard title="Available" amount={money(earned)} />
           </div>
         </div>
 
+        {loading && <p className="mt-8 text-gray-500">Loading…</p>}
+        {error && <p className="mt-8 text-red-600">{error}</p>}
+        {!loading && !error && listings.length === 0 && (
+          <div className="mt-8 bg-white border border-gray-200 rounded-2xl p-10 text-center">
+            <p className="text-gray-600 mb-4">You haven't listed any accounts yet.</p>
+            <Link
+              to="/sell"
+              className="inline-block bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-5 py-2.5 rounded-lg transition"
+            >
+              Create your first listing
+            </Link>
+          </div>
+        )}
+
         <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {PROFILE_LISTINGS.map((l, i) => (
-            <ListingCard key={i} {...l} />
+          {listings.map((l) => (
+            <ListingCard
+              key={l.id}
+              icon={(l.platform || "").toLowerCase()}
+              title={l.title}
+              username={l.username}
+              followers={`${l.followers || "—"} followers`}
+              engagement={`${l.engagement || "0"}% engagement`}
+              price={money(l.price)}
+              status={STATUS_LABEL[l.status] || "Pending"}
+            />
           ))}
         </div>
       </div>

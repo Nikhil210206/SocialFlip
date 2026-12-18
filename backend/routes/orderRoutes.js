@@ -2,12 +2,10 @@ const express = require("express");
 
 const router = express.Router();
 
-const {
-    getOrders,
-    getOrderById
-} = require("../controllers/orderController");
+const { getMyOrders, getOrderById } = require("../controllers/orderController");
+const { requireAuth } = require("../middleware/auth");
 
-router.get("/", getOrders);
-router.get("/:id", getOrderById);
+router.get("/mine", requireAuth, getMyOrders);
+router.get("/:id", requireAuth, getOrderById);
 
 module.exports = router;
