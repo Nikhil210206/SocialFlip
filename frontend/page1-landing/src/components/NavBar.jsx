@@ -6,10 +6,6 @@ import { useAuth } from "../context/AuthContext";
 const BASE_LINKS = [
     { name: "Home", path: "/" },
     { name: "Marketplace", path: "/marketplace" },
-    { name: "Messages", path: "/messages" },
-    { name: "Dashboard", path: "/dashboard" },
-    { name: "Profile", path: "/profile" },
-    { name: "Orders", path: "/orders" },
     { name: "Sell", path: "/sell" },
 ];
 
@@ -19,18 +15,25 @@ export default function Navbar() {
     const { user, logout } = useAuth();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-    const links = user && user.role === "admin"
-        ? [...BASE_LINKS, { name: "Admin", path: "/admin" }]
-        : BASE_LINKS;
+    const links = [...BASE_LINKS];
+    if (user) links.push({ name: "My listings", path: "/profile" });
+    if (user?.role === "admin") links.push({ name: "Admin", path: "/admin" });
+    const [logoutError, setLogoutError] = useState("");
 
-    const handleLogout = () => {
-        logout();
-        setIsMobileMenuOpen(false);
-        navigate("/");
+    const handleLogout = async () => {
+        setLogoutError("");
+        try {
+            await logout();
+            setIsMobileMenuOpen(false);
+            navigate("/");
+        } catch {
+            setLogoutError("Could not log out. Try again.");
+        }
     };
 
     return (
         <nav className="navbar">
+            {logoutError && <p role="alert" className="absolute top-full right-4 rounded bg-white p-2 text-red-700 shadow">{logoutError}</p>}
             <div className="logo-container">
                 <Link to="/"><img src={logo} alt="flipearn" className="logo" /></Link>
             </div>
@@ -61,7 +64,7 @@ export default function Navbar() {
                 ) : (
                     <Link to="/login" className="btn-login">Login</Link>
                 )}
-                <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="btn-hamburger cursor-pointer focus:outline-none">
+                <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} aria-label="Toggle navigation" aria-expanded={isMobileMenuOpen} className="btn-hamburger cursor-pointer">
                     {isMobileMenuOpen ? (
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>

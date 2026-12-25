@@ -63,12 +63,12 @@ export default function MarketplaceCard({ listing, index }) {
         <div className="flex items-center gap-4 text-xs sm:text-sm">
           <div className="flex items-center gap-1.5 text-gray-700">
             <Users size={14} className="text-gray-400" />
-            <span className="font-semibold text-gray-800">{listing.followers}</span>
+            <span className="font-semibold text-gray-800">{listing.followers ?? "—"}</span>
             <span className="text-gray-400 font-normal">followers</span>
           </div>
           <div className="flex items-center gap-1.5 text-gray-700">
             <TrendingUp size={14} className="text-gray-400" />
-            <span className="font-semibold text-gray-800">{listing.engagement}%</span>
+            <span className="font-semibold text-gray-800">{listing.engagement ? listing.engagement + "%" : "—"}</span>
             <span className="text-gray-400 font-normal">engagement</span>
           </div>
         </div>
@@ -97,14 +97,9 @@ export default function MarketplaceCard({ listing, index }) {
             </span>
             <span className="text-xs text-gray-400 ml-1 font-medium">USD</span>
           </div>
-          <Link to={`/marketplace/${listing.id}`}>
-            <motion.button
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.96 }}
-              className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-xs sm:text-sm font-semibold px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl hover:shadow-md hover:shadow-purple-200 transition-all duration-200 whitespace-nowrap"
-            >
-              More Details
-            </motion.button>
+          <Link to={`/marketplace/${listing.id}`}
+            className="whitespace-nowrap rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 sm:text-sm">
+            More details<span className="sr-only"> for {listing.title}</span>
           </Link>
         </div>
       </div>

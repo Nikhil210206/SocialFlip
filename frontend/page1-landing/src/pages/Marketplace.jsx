@@ -1,211 +1,89 @@
-import React, { useState, useMemo, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import { ArrowLeft, SlidersHorizontal } from "lucide-react";
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import FilterSidebar from "../components/marketplace/FilterSidebar";
 import MobileFilterDrawer from "../components/marketplace/MobileFilterDrawer";
 import MarketplaceCard from "../components/marketplace/MarketplaceCard";
-import { api } from "../lib/apiClient";
-
-// Parse a followers string like "300K" / "120,000" into a number.
-function toFollowersCount(listing) {
-  if (typeof listing.followersCount === "number") return listing.followersCount;
-  const raw = String(listing.followers || "").trim().toLowerCase();
-  const num = parseFloat(raw.replace(/[, ]/g, ""));
-  if (isNaN(num)) return 0;
-  if (raw.includes("k")) return num * 1000;
-  if (raw.includes("m")) return num * 1000000;
-  return num;
-}
+import Pagination from "../components/Pagination";
+import { useApiData } from "../lib/useApiData";
 
 const defaultFilters = {
   search: "",
   platforms: [],
   priceRange: [0, 100000],
   minFollowers: "",
-  niche: "All niches",
-  verifiedOnly: false,
+  niche: "",
   monetizedOnly: false,
 };
 
-export default function MarketplacePage() {
-  const [filters, setFilters] = useState(defaultFilters);
+function createQuery(filters, page) {
+  const params = new URLSearchParams({ page });
+  if (filters.search.trim()) params.set("search", filters.search.trim());
+  if (filters.platforms.length) params.set("platforms", filters.platforms.join(","));
+  if (filters.priceRange[0] > 0) params.set("minPrice", filters.priceRange[0]);
+  if (filters.priceRange[1] < 100000) params.set("maxPrice", filters.priceRange[1]);
+  if (/^\d{1,15}$/.test(filters.minFollowers)) params.set("minFollowers", filters.minFollowers);
+  if (filters.niche) params.set("niche", filters.niche);
+  if (filters.monetizedOnly) params.set("monetized", "true");
+  return "/api/listings?" + params;
+}
+
+function MarketplaceResults({ search }) {
+  const [filters, setFilters] = useState({ ...defaultFilters, search });
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [listings, setListings] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(null);
+  const [page, setPage] = useState(1);
+  const [revision, setRevision] = useState(0);
+  const config = useApiData("/api/config");
+  const { data, loading, error } = useApiData(createQuery(filters, page), revision, 250);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        setListings(await api.get("/api/listings"));
-      } catch (err) {
-        setLoadError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
-
-  const filteredListings = useMemo(() => {
-    return listings.filter((listing) => {
-      // Search filter
-      if (filters.search) {
-        const searchLower = filters.search.toLowerCase();
-        if (
-          !listing.title.toLowerCase().includes(searchLower) &&
-          !listing.username.toLowerCase().includes(searchLower) &&
-          !listing.platform.toLowerCase().includes(searchLower) &&
-          !listing.category.toLowerCase().includes(searchLower)
-        ) {
-          return false;
-        }
-      }
-
-      // Platform filter
-      if (filters.platforms.length > 0 && !filters.platforms.includes(listing.platform)) {
-        return false;
-      }
-
-      // Price range
-      if (listing.price < filters.priceRange[0] || listing.price > filters.priceRange[1]) {
-        return false;
-      }
-
-      // Min followers
-      if (filters.minFollowers) {
-        const minNum = parseInt(filters.minFollowers.replace(/,/g, ""), 10);
-        if (!isNaN(minNum) && toFollowersCount(listing) < minNum) {
-          return false;
-        }
-      }
-
-      // Niche
-      if (filters.niche !== "All niches" && listing.category !== filters.niche) {
-        return false;
-      }
-
-      // Verified only
-      if (filters.verifiedOnly && !listing.verified) {
-        return false;
-      }
-
-      // Monetized only
-      if (filters.monetizedOnly && !listing.monetized) {
-        return false;
-      }
-
-      return true;
-    });
-  }, [filters, listings]);
-
-  const resetFilters = () => setFilters(defaultFilters);
+  function updateFilters(nextFilters) {
+    setFilters(nextFilters);
+    setPage(1);
+  }
+  const filterProps = {
+    filters,
+    onFilterChange: updateFilters,
+    onReset: () => updateFilters(defaultFilters),
+    platforms: config.data?.listingPlatforms || [],
+  };
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-12">
-      <main className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
-        {/* Back to Home + Mobile Filters Toggle */}
-        <div className="flex items-center justify-between mb-5">
-          <Link
-            to="/"
-            className="flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900 transition-colors duration-150 group"
-          >
-            <ArrowLeft size={15} className="group-hover:-translate-x-0.5 transition-transform duration-150" />
-            <span>Back to Home</span>
-          </Link>
-
-          {/* Mobile Filters Button */}
-          <motion.button
-            whileTap={{ scale: 0.95 }}
-            onClick={() => setDrawerOpen(true)}
-            className="lg:hidden flex items-center gap-2 px-3.5 py-2 text-sm font-medium text-gray-700 border border-gray-200 rounded-xl bg-white hover:bg-gray-50 transition-colors shadow-sm"
-          >
-            <SlidersHorizontal size={15} className="text-purple-600" />
+    <div className="min-h-screen bg-slate-50 pb-12">
+      <div className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6">
+        <div className="mb-6 flex items-center justify-between">
+          <h1 className="text-3xl font-semibold text-slate-900">Marketplace</h1>
+          <button className="rounded-lg border bg-white px-4 py-2 lg:hidden" onClick={() => setDrawerOpen(true)}>
             Filters
-            {(filters.platforms.length > 0 ||
-              filters.verifiedOnly ||
-              filters.monetizedOnly ||
-              filters.minFollowers ||
-              filters.niche !== "All niches") && (
-              <span className="w-5 h-5 flex items-center justify-center bg-purple-600 text-white text-xs rounded-full font-bold">
-                {[
-                  filters.platforms.length > 0,
-                  filters.verifiedOnly,
-                  filters.monetizedOnly,
-                  !!filters.minFollowers,
-                  filters.niche !== "All niches",
-                ].filter(Boolean).length}
-              </span>
-            )}
-          </motion.button>
+          </button>
         </div>
-
-        {/* Content: Sidebar + Cards */}
-        <div className="flex gap-6 items-start">
-          {/* Desktop Sidebar */}
-          <FilterSidebar
-            filters={filters}
-            onFilterChange={setFilters}
-            onReset={resetFilters}
-          />
-
-          {/* Listings Grid */}
-          <div className="flex-1 min-w-0">
-            {/* Results count */}
-            <div className="mb-4 flex items-center justify-between">
-              <p className="text-sm text-gray-500">
-                <span className="font-semibold text-gray-800">{filteredListings.length}</span>{" "}
-                {filteredListings.length === 1 ? "listing" : "listings"} found
-              </p>
-            </div>
-
-            {loading ? (
-              <div className="flex items-center justify-center py-20 text-gray-500">
-                Loading listings…
+        <div className="flex items-start gap-6">
+          <FilterSidebar {...filterProps} />
+          <section aria-label="Listings" aria-busy={loading} className="min-w-0 flex-1">
+            {loading && <p role="status" className="py-8 text-slate-600">Loading listings…</p>}
+            {error && (
+              <div role="alert" className="py-8 text-red-700">
+                <p>{error.message}</p>
+                <button className="mt-2 underline" onClick={() => setRevision(revision + 1)}>Try again</button>
               </div>
-            ) : loadError ? (
-              <div className="flex items-center justify-center py-20 text-red-600">
-                {loadError}
-              </div>
-            ) : filteredListings.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-                {filteredListings.map((listing, index) => (
-                  <MarketplaceCard key={listing.id} listing={listing} index={index} />
-                ))}
-              </div>
-            ) : (
-              <motion.div
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="flex flex-col items-center justify-center py-20 text-center"
-              >
-                <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mb-4">
-                  <SlidersHorizontal size={28} className="text-gray-400" />
+            )}
+            {data && (
+              <>
+                {data.listings.length === 0 && <p className="py-8 text-slate-600">No listings match your filters.</p>}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {data.listings.map((listing, index) => <MarketplaceCard key={listing.id} listing={listing} index={index} />)}
                 </div>
-                <h3 className="text-base font-semibold text-gray-800 mb-1">No listings match your filters</h3>
-                <p className="text-sm text-gray-500 mb-5 max-w-xs">
-                  Try adjusting your filters or broadening your search criteria.
-                </p>
-                <button
-                  onClick={resetFilters}
-                  className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity"
-                >
-                  Clear all filters
-                </button>
-              </motion.div>
+                <Pagination page={page} hasMore={data.hasMore} onChange={setPage} />
+              </>
             )}
-          </div>
+          </section>
         </div>
-      </main>
-
-      {/* Mobile Filter Drawer */}
-      <MobileFilterDrawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        filters={filters}
-        onFilterChange={setFilters}
-        onReset={resetFilters}
-      />
+      </div>
+      <MobileFilterDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} {...filterProps} />
     </div>
   );
+}
+
+export default function MarketplacePage() {
+  const [params] = useSearchParams();
+  const search = (params.get("q") || "").slice(0, 120);
+  return <MarketplaceResults key={search} search={search} />;
 }

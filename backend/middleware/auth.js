@@ -1,53 +1,62 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const { appOrigin, cookieName, cookieOptions, sessionDuration, legacyDemoEmails } = require("../config/runtime");
 
-const JWT_SECRET = process.env.JWT_SECRET || "dev-insecure-secret-change-me";
+const tokenOptions = { algorithm: "HS256", issuer: "socialflip", audience: "socialflip-web" };
 
-const signToken = (user) =>
-    jwt.sign({ id: user._id, role: user.role }, JWT_SECRET, {
-        expiresIn: "7d",
+function startSession(res, user) {
+    const token = jwt.sign({}, process.env.JWT_SECRET, {
+        ...tokenOptions,
+        subject: user.id,
+        expiresIn: sessionDuration / 1000,
     });
+    res.cookie(cookieName, token, { ...cookieOptions, maxAge: sessionDuration });
+}
 
-// Require a valid Bearer token; attaches req.user.
-const requireAuth = async (req, res, next) => {
+function endSession(res) {
+    res.clearCookie(cookieName, cookieOptions);
+}
+
+async function requireAuth(req, res, next) {
+    const token = req.headers.cookie?.split(";")
+        .map((value) => value.trim()).find((value) => value.startsWith(cookieName + "="))
+        ?.slice(cookieName.length + 1);
+
+    if (!token) return res.status(401).json({ message: "Authentication required." });
+
+    let userId;
     try {
-        const header = req.headers.authorization || "";
-        const token = header.startsWith("Bearer ") ? header.slice(7) : null;
-        if (!token) {
-            return res.status(401).json({ message: "Authentication required" });
-        }
-        const payload = jwt.verify(token, JWT_SECRET);
-        const user = await User.findById(payload.id);
-        if (!user) {
-            return res.status(401).json({ message: "Invalid token" });
-        }
-        req.user = user;
-        next();
-    } catch (err) {
-        return res.status(401).json({ message: "Invalid or expired token" });
+        const payload = jwt.verify(token, process.env.JWT_SECRET, {
+            algorithms: [tokenOptions.algorithm],
+            issuer: tokenOptions.issuer,
+            audience: tokenOptions.audience,
+        });
+        userId = payload.sub;
+    } catch (error) {
+        if (!(error instanceof jwt.JsonWebTokenError)) throw error;
+        return res.status(401).json({ message: "Session expired. Please sign in again." });
     }
-};
 
-// Attaches req.user if a valid token is present, but does not require it.
-const optionalAuth = async (req, res, next) => {
-    const header = req.headers.authorization || "";
-    const token = header.startsWith("Bearer ") ? header.slice(7) : null;
-    if (!token) return next();
-    try {
-        const payload = jwt.verify(token, JWT_SECRET);
-        req.user = await User.findById(payload.id);
-    } catch (err) {
-        // ignore bad token on optional routes
+    const user = await User.findById(userId);
+    if (!user || legacyDemoEmails.includes(user.email)) {
+        return res.status(401).json({ message: "Authentication required." });
+    }
+    req.user = user;
+    next();
+}
+
+function requireAdmin(req, res, next) {
+    if (req.user.role !== "admin") {
+        return res.status(403).json({ message: "Admin access required." });
     }
     next();
-};
+}
 
-// Require an authenticated admin.
-const requireAdmin = (req, res, next) => {
-    if (!req.user || req.user.role !== "admin") {
-        return res.status(403).json({ message: "Admin access required" });
-    }
+function checkOrigin(req, res, next) {
+    if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
+    const origin = req.get("Origin");
+    if (origin !== appOrigin) return res.status(403).json({ message: "Request origin is not allowed." });
     next();
-};
+}
 
-module.exports = { signToken, requireAuth, optionalAuth, requireAdmin, JWT_SECRET };
+module.exports = { startSession, endSession, requireAuth, requireAdmin, checkOrigin };

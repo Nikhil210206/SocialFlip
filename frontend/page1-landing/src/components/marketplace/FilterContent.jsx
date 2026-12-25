@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import SearchBar from "./SearchBar";
 import PlatformFilter from "./PlatformFilter";
 import PriceSlider from "./PriceSlider";
-import { niches } from "../../data/listings";
+import { NICHE_CATEGORIES } from "../../lib/constants";
 
 function CollapsibleSection({ title, children, defaultOpen = true }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -26,7 +26,7 @@ function CollapsibleSection({ title, children, defaultOpen = true }) {
   );
 }
 
-export default function FilterContent({ filters, onFilterChange }) {
+export default function FilterContent({ filters, onFilterChange, platforms }) {
   const update = (partial) => {
     onFilterChange({ ...filters, ...partial });
   };
@@ -44,6 +44,7 @@ export default function FilterContent({ filters, onFilterChange }) {
       {/* Platform */}
       <CollapsibleSection title="Platform">
         <PlatformFilter
+          platforms={platforms}
           selected={filters.platforms}
           onChange={(platforms) => update({ platforms })}
         />
@@ -60,9 +61,12 @@ export default function FilterContent({ filters, onFilterChange }) {
       {/* Min Followers */}
       <CollapsibleSection title="Minimum Followers">
         <input
+          aria-label="Minimum followers"
           type="text"
+          inputMode="numeric"
+          maxLength={15}
           value={filters.minFollowers}
-          onChange={(e) => update({ minFollowers: e.target.value })}
+          onChange={(e) => update({ minFollowers: e.target.value.replace(/[^0-9]/g, "") })}
           placeholder="Any amount"
           className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl bg-gray-50 text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-transparent transition-all duration-200"
         />
@@ -72,15 +76,13 @@ export default function FilterContent({ filters, onFilterChange }) {
       <CollapsibleSection title="Niche">
         <div className="relative">
           <select
+            aria-label="Niche"
             value={filters.niche}
             onChange={(e) => update({ niche: e.target.value })}
             className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl bg-gray-50 text-gray-700 focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-transparent transition-all duration-200 cursor-pointer appearance-none"
           >
-            {niches.map((niche) => (
-              <option key={niche} value={niche}>
-                {niche}
-              </option>
-            ))}
+            <option value="">All niches</option>
+            {NICHE_CATEGORIES.map(({value, label}) => <option key={value} value={value}>{label}</option>)}
           </select>
           <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-500">
             <ChevronDown size={14} />
@@ -91,30 +93,6 @@ export default function FilterContent({ filters, onFilterChange }) {
       {/* Account Status */}
       <CollapsibleSection title="Account Status">
         <div className="space-y-2.5">
-          <label className="flex items-center gap-2.5 cursor-pointer group">
-            <div className="relative flex items-center">
-              <input
-                type="checkbox"
-                checked={filters.verifiedOnly}
-                onChange={(e) => update({ verifiedOnly: e.target.checked })}
-                className="sr-only"
-              />
-              <div
-                className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-all duration-150 ${
-                  filters.verifiedOnly
-                    ? "bg-purple-600 border-purple-600"
-                    : "bg-white border-gray-300 group-hover:border-purple-400"
-                }`}
-              >
-                {filters.verifiedOnly && (
-                  <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
-                    <path d="M1 4L3.5 6.5L9 1" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                )}
-              </div>
-            </div>
-            <span className="text-sm text-gray-600 group-hover:text-gray-800">Verified accounts only</span>
-          </label>
           <label className="flex items-center gap-2.5 cursor-pointer group">
             <div className="relative flex items-center">
               <input

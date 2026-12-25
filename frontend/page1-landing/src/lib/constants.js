@@ -1,5 +1,4 @@
 export const PLATFORMS = [
-  { label: "Instagram", value: "instagram" },
   { label: "YouTube", value: "youtube" },
   { label: "TikTok", value: "tiktok" },
   { label: "Twitter / X", value: "twitter" },
@@ -8,7 +7,6 @@ export const PLATFORMS = [
   { label: "Pinterest", value: "pinterest" },
   { label: "Snapchat", value: "snapchat" },
   { label: "Twitch", value: "twitch" },
-  { label: "Other", value: "other" },
 ];
 
 export const NICHE_CATEGORIES = [
@@ -43,21 +41,3 @@ export const AUDIENCE_AGE_RANGES = [
   { label: "55–64", value: "55-64" },
   { label: "65+", value: "65+" },
 ];
-
-export const ACCEPTED_IMAGE_TYPES = [
-  "image/jpeg",
-  "image/jpg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-];
-
-export const MAX_FILE_SIZE_MB = 10;
-export const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
-export const MAX_FILES = 10;
-export const MAX_DESCRIPTION_CHARS = 1000;
-
-export const DEFAULT_FOLLOWERS_COUNT = 10000;
-export const DEFAULT_ENGAGEMENT_RATE = 4;
-export const DEFAULT_MONTHLY_VIEWS = 100000;
-export const DEFAULT_ASKING_PRICE = 2500;

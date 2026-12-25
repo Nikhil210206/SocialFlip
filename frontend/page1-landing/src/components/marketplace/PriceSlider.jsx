@@ -27,7 +27,7 @@ export default function PriceSlider({ value, onChange, min = 0, max = 100000 }) 
         />
         {/* Min Thumb */}
         <input
-          type="range"
+          type="range" aria-label="Minimum price"
           min={min}
           max={max}
           step={100}
@@ -38,7 +38,7 @@ export default function PriceSlider({ value, onChange, min = 0, max = 100000 }) 
         />
         {/* Max Thumb */}
         <input
-          type="range"
+          type="range" aria-label="Maximum price"
           min={min}
           max={max}
           step={100}
@@ -52,7 +52,7 @@ export default function PriceSlider({ value, onChange, min = 0, max = 100000 }) 
       {/* Labels */}
       <div className="flex justify-between text-xs text-gray-500 font-medium">
         <span>${value[0].toLocaleString("en-US")}</span>
-        <span>${value[1].toLocaleString("en-US")}</span>
+        <span>{value[1] === max ? "Any maximum" : "$" + value[1].toLocaleString("en-US")}</span>
       </div>
     </div>
   );

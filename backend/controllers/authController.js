@@ -1,57 +1,51 @@
+const bcrypt = require("bcryptjs");
 const User = require("../models/User");
-const { signToken } = require("../middleware/auth");
+const { legacyDemoEmails } = require("../config/runtime");
+const { startSession, endSession } = require("../middleware/auth");
+const { badRequest, readText, readEmail, validatePassword } = require("../utils/input");
 
-// POST /api/auth/register  { name, email, password }
-const register = async (req, res) => {
+// Run a bcrypt comparison even when no user exists.
+const timingHash = bcrypt.hashSync(require("node:crypto").randomBytes(32).toString("hex"), 10);
+
+async function register(req, res) {
+    const { name, email, password } = req.body || {};
+    const normalizedEmail = readEmail(email);
+    if (legacyDemoEmails.includes(normalizedEmail)) throw badRequest("Use a different email address.");
+    validatePassword(password);
+    const user = new User({ name: readText(name, "Name", 100), email: normalizedEmail });
+    await user.setPassword(password);
     try {
-        const { name, email, password } = req.body || {};
-        if (!name || !email || !password) {
-            return res
-                .status(400)
-                .json({ message: "name, email and password are required" });
-        }
-        if (password.length < 6) {
-            return res
-                .status(400)
-                .json({ message: "Password must be at least 6 characters" });
-        }
-        const existing = await User.findOne({ email: email.toLowerCase() });
-        if (existing) {
-            return res.status(409).json({ message: "Email already registered" });
-        }
-        const user = new User({ name, email });
-        await user.setPassword(password);
         await user.save();
-        const token = signToken(user);
-        res.status(201).json({ token, user: user.toSafeJSON() });
-    } catch (err) {
-        res.status(500).json({ message: err.message });
+    } catch (error) {
+        if (error.code === 11000) return res.status(409).json({ message: "Email already registered." });
+        throw error;
     }
-};
+    startSession(res, user);
+    res.status(201).json({ user: user.toSafeJSON() });
+}
 
-// POST /api/auth/login  { email, password }
-const login = async (req, res) => {
-    try {
-        const { email, password } = req.body || {};
-        if (!email || !password) {
-            return res
-                .status(400)
-                .json({ message: "email and password are required" });
-        }
-        const user = await User.findOne({ email: email.toLowerCase() });
-        if (!user || !(await user.verifyPassword(password))) {
-            return res.status(401).json({ message: "Invalid email or password" });
-        }
-        const token = signToken(user);
-        res.status(200).json({ token, user: user.toSafeJSON() });
-    } catch (err) {
-        res.status(500).json({ message: err.message });
+async function login(req, res) {
+    const { email, password } = req.body || {};
+    const normalizedEmail = readEmail(email);
+    if (typeof password !== "string" || !password) {
+        throw badRequest("Enter a valid password.");
     }
-};
+    const user = await User.findOne({ email: normalizedEmail }).select("+passwordHash");
+    const validPassword = await bcrypt.compare(password, user?.passwordHash || timingHash);
+    if (!user || !validPassword || legacyDemoEmails.includes(user.email)) {
+        return res.status(401).json({ message: "Invalid email or password." });
+    }
+    startSession(res, user);
+    res.json({ user: user.toSafeJSON() });
+}
 
-// GET /api/auth/me   (requireAuth)
-const me = async (req, res) => {
-    res.status(200).json({ user: req.user.toSafeJSON() });
-};
+function me(req, res) {
+    res.json({ user: req.user.toSafeJSON() });
+}
 
-module.exports = { register, login, me };
+function logout(req, res) {
+    endSession(res);
+    res.sendStatus(204);
+}
+
+module.exports = { register, login, me, logout };

@@ -9,13 +9,13 @@ export default function MobileFilterDrawer({
   filters,
   onFilterChange,
   onReset,
+  platforms,
 }) {
   const hasActiveFilters =
     filters.platforms.length > 0 ||
-    filters.verifiedOnly ||
     filters.monetizedOnly ||
     filters.minFollowers ||
-    filters.niche !== "All niches" ||
+    Boolean(filters.niche) ||
     filters.search ||
     filters.priceRange[0] > 0 ||
     filters.priceRange[1] < 100000;
@@ -69,7 +69,7 @@ export default function MobileFilterDrawer({
 
             {/* Scrollable Filter Content */}
             <div className="flex-1 overflow-y-auto px-5 py-3 scrollbar-thin">
-              <FilterContent filters={filters} onFilterChange={onFilterChange} />
+              <FilterContent platforms={platforms} filters={filters} onFilterChange={onFilterChange} />
             </div>
 
             {/* Apply Button */}

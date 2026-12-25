@@ -6,7 +6,7 @@ export default function SearchBar({ value, onChange, placeholder = "Search by us
     <div className="relative">
       <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
       <input
-        type="text"
+        type="search" aria-label="Search listings" maxLength={120}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}

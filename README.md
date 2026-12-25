@@ -1,106 +1,43 @@
 # SocialFlip
 
-A marketplace to **buy and sell social media accounts**. Sellers list an
-account, an admin verifies it and stores the real account credentials, and a
-buyer purchases it and receives the credentials by email.
+SocialFlip lets sellers submit social media listings for manual review. Visitors can search published listings, and signed-in users can send private, nonbinding offers. Sellers see offers in My listings. Administrators can publish and withdraw listings.
 
-Fully dynamic and backed by **MongoDB** (users, listings, orders).
+Checkout is disabled. The current app has no card collection, payment capture, escrow, account credential delivery, or order history. The original per-page prototypes remain in the other `frontend/page*-*` directories as design references. Production builds use only `frontend/page1-landing`.
 
-## Architecture
+## Local development
 
-```
-SocialFlip/
-├── backend/                 Express + Mongoose (MongoDB) REST API
-│   ├── models/              User, Listing, Order
-│   ├── controllers/         auth, listing, admin, checkout, order
-│   ├── routes/              /api/auth /api/listings /api/admin /api/checkout /api/orders
-│   ├── middleware/auth.js   JWT auth + admin guard
-│   ├── utils/email.js       nodemailer (sends if SMTP set, else logs)
-│   └── seed.js              seeds users + sample listings
-└── frontend/page1-landing/  Vite + React single app (all pages, one router)
+Use Node.js 22.12 or later and a running MongoDB instance.
+
+```sh
+npm ci
+npm run install-all
+cp backend/.env.example backend/.env
 ```
 
-> The other `frontend/pageN-*` folders are the original per-page prototypes.
-> The live app is **`frontend/page1-landing`**, which integrates every screen
-> (Home, Marketplace, Listing detail, Messages, Dashboard, Profile, Orders,
-> Sell, Login/Signup, Admin) under one router.
+Set `MONGODB_URI` to the development database. Generate a private `JWT_SECRET` with `openssl rand -hex 32`. Set `LISTING_PLATFORMS` to the comma-separated IDs you want to enable for development. A blank value disables new submissions and publication.
 
-## Prerequisites
+Run `npm run dev`, then open [the local app](http://localhost:5173). Vite proxies API requests to port 5050. Open the app at the exact origin configured in `APP_ORIGIN`.
 
-- Node.js 18+
-- A MongoDB connection string (MongoDB Atlas works)
+To add an administrator, supply `ADMIN_NAME`, `ADMIN_EMAIL`, and a unique `ADMIN_PASSWORD` through your environment or secret manager, then run `npm run create-admin --prefix backend`. The command only creates a new account. It refuses the old seeded addresses and will not promote an existing account.
 
-## Setup
+## Production deployment
 
-### 1. Backend
+1. Run `npm ci`, `npm run install-all`, and `npm run build`. Keep the generated `frontend/page1-landing/dist` alongside the backend. Express serves the application, including client-side routes, and its API from one origin.
+2. Set `NODE_ENV=production`, `MONGODB_URI` for the target database, `JWT_SECRET`, `APP_ORIGIN` to the exact public HTTPS origin, and `PORT` as needed. Store secrets in the hosting environment. Set `TRUST_PROXY_HOPS` only when every request follows a fixed path through that many trusted proxies. Start with `npm start` and terminate TLS at your load balancer or reverse proxy.
+3. Configure `LISTING_PLATFORMS` only after checking platform terms and which assets have a permitted ownership-transfer path. Instagram is excluded. YouTube documents Brand Account ownership changes. That workflow applies to eligible Brand Accounts and does not establish permission to sell a channel. A reviewer should confirm ownership and platform eligibility before publishing each listing. [Instagram Terms of Use](https://srt.facebook.com/help/instagram/581066165581870/) · [YouTube Brand Account ownership](https://support.google.com/youtube/answer/4628007?hl=en)
+4. Configure process checks at `GET /healthz` and MongoDB readiness at `GET /readyz`. Startup fails if MongoDB, the session secret, or the frontend build is missing. The app applies per-process rate limits. Use shared rate limiting at the ingress if running multiple instances.
+5. Create the initial administrator and verify sign-in, listing submission, manual review, public browsing, private offers, and withdrawal in staging. Browser sessions use same-origin HttpOnly cookies with Secure enabled in production. Write requests require the configured Origin. Existing sessions from the previous token format require signing in again.
 
-```bash
-cd backend
-cp .env.example .env     # then set MONGODB_URI and JWT_SECRET
-npm install
-npm run seed             # creates admin + demo users and sample listings
-npm run dev              # starts the API on http://localhost:5050
-```
+`POST /api/checkout` returns HTTP 503. Enable commerce only after the payment provider and platform transfer process are approved, with verified payment confirmation, idempotent fulfillment, and appropriate refund and dispute handling.
 
-`.env` keys:
+## Existing MongoDB data
 
-| Key | Required | Notes |
-|-----|----------|-------|
-| `PORT` | no | defaults to 5050 (5000 is taken by macOS Control Center) |
-| `MONGODB_URI` | yes | MongoDB connection string |
-| `JWT_SECRET` | yes | `openssl rand -hex 32` |
-| `SMTP_*` | no | if set, credential emails send for real; otherwise logged |
+Run `npm run report-legacy-data --prefix backend` against each existing database before rollout. It reports counts only and prints no credentials. The retired demo accounts cannot sign in, and their listings are excluded from review and public endpoints. Previously verified listings require a fresh review before publication.
 
-### 2. Frontend
+The application leaves existing database records in place. If an older version handled real login details, treat the stored listing and order credentials and delivered emails as sensitive. Rotate any affected third-party credentials, restrict access to legacy records and backups, and have the database owner remove confirmed demo records and retire old credential fields under the applicable retention policy. The public app does not expose legacy orders or their credentials.
 
-```bash
-cd frontend/page1-landing
-cp .env.example .env      # optional; defaults to http://localhost:5050
-npm install
-npm run dev               # http://localhost:5173
-```
+Public signup currently uses email and password. Email ownership verification, self-service password reset, and administrator MFA require a separate identity setup.
 
-## Seeded accounts
+## Verification
 
-| Role | Email | Password |
-|------|-------|----------|
-| Admin | `admin@socialflip.app` | `admin123` |
-| User | `demo@socialflip.app` | `demo123` |
-
-## The flow
-
-1. **Sign up / log in** — real accounts (JWT + bcrypt), stored in MongoDB.
-2. **Sell** — a user lists an account (`status: pending`).
-3. **Admin verifies** (`/admin`) — stores the real account credentials and
-   marks the listing `verified`, making it buyable.
-4. **Buy** — a logged-in buyer purchases a verified listing. An order is
-   created, the listing is marked `sold`, and the credentials are delivered by
-   email (simulated unless SMTP is configured) and shown under **Orders**.
-
-## API
-
-| Method | Path | Auth | Purpose |
-|--------|------|------|---------|
-| POST | `/api/auth/register` | — | Create account |
-| POST | `/api/auth/login` | — | Log in |
-| GET | `/api/auth/me` | user | Current user |
-| GET | `/api/listings` | optional | List (not-sold; `?mine=1` for own) |
-| GET | `/api/listings/:id` | — | One listing (no credentials) |
-| POST | `/api/listings` | user | Create a listing |
-| POST | `/api/listings/:id/watch` | — | Increment watch count |
-| POST | `/api/listings/:id/offers` | optional | Submit an offer |
-| GET | `/api/admin/listings` | admin | All listings |
-| PATCH | `/api/admin/listings/:id/verify` | admin | Store credentials + verify |
-| GET | `/api/admin/orders` | admin | All orders |
-| POST | `/api/checkout` | user | Buy a verified listing |
-| GET | `/api/orders/mine` | user | Buyer's orders (with credentials) |
-| GET | `/api/orders/:id` | user/admin | One order |
-
-## Security notes
-
-- Account credentials are never returned by public listing routes — only to the
-  admin who set them and the buyer who purchased.
-- Payment card fields are collected by the checkout UI for realism but are
-  **never sent to or stored by** the server (this is a mock checkout; wire a
-  real processor such as Stripe/Clerk Billing for production).
-- Keep `.env` out of version control (it is gitignored).
+Run `npm run lint` and `npm run build` at the root. With `mongod` available locally, run `npm test --prefix backend` after building. The integration test starts an isolated temporary MongoDB and production-mode API. It covers registration, admin registration and authorization, moderation, private offers, withdrawal, and disabled checkout.

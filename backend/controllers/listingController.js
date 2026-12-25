@@ -1,119 +1,125 @@
 const Listing = require("../models/Listing");
+const { listingPlatforms } = require("../config/runtime");
+const { badRequest, readText, readId, readAmount, readPage } = require("../utils/input");
+const { publishedListings, sortNewest, pageSize, caseInsensitive, withdrawListing, sendPage } = require("../utils/listings");
 
-// GET /api/listings?status=&mine=
-// Public: by default returns verified + pending listings that are not sold.
-// ?mine=1 (with auth) returns the caller's own listings (any status).
-const getListings = async (req, res) => {
-    try {
-        const query = {};
-        if (req.query.mine === "1" && req.user) {
-            query.seller = req.user._id;
-        } else if (req.query.status) {
-            query.status = req.query.status;
-        } else {
-            // Marketplace: show everything that isn't sold.
-            query.status = { $ne: "sold" };
-        }
-        const listings = await Listing.find(query).sort({ createdAt: -1 });
-        res.status(200).json(listings.map((l) => l.toPublicJSON()));
-    } catch (err) {
-        res.status(500).json({ message: err.message });
+async function getListings(req, res) {
+    const page = readPage(req.query.page);
+    const query = await publishedListings();
+    if (req.query.platforms !== undefined) {
+        const selected = readText(req.query.platforms, "Platforms", 120).split(",");
+        query.platform.$in = listingPlatforms.filter((platform) => selected.includes(platform));
     }
-};
-
-// GET /api/listings/:id  (public — never returns credentials)
-const getListingById = async (req, res) => {
-    try {
-        const listing = await Listing.findById(req.params.id);
-        if (!listing) {
-            return res.status(404).json({ message: "Listing not found" });
-        }
-        res.status(200).json(listing.toPublicJSON());
-    } catch (err) {
-        res.status(500).json({ message: err.message });
+    if (req.query.search !== undefined) {
+        const search = readText(req.query.search, "Search", 120).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const match = { $regex: search, $options: "i" };
+        query.$or = [{ title: match }, { username: match }, { platform: match }, { category: match }];
     }
-};
-
-// POST /api/listings  (requireAuth) — a seller creates a listing (status pending)
-const createListing = async (req, res) => {
-    try {
-        const b = req.body || {};
-        if (!b.title || !b.platform || !b.price) {
-            return res
-                .status(400)
-                .json({ message: "title, platform and price are required" });
-        }
-        const listing = await Listing.create({
-            platform: b.platform,
-            title: b.title,
-            username: b.username || "",
-            followers: b.followers,
-            followersCount: b.followersCount,
-            engagement: b.engagement,
-            category: b.category,
-            country: b.country,
-            price: Number(b.price),
-            monetized: !!b.monetized,
-            description: b.description,
-            growthData: Array.isArray(b.growthData) ? b.growthData : [],
-            watchCount: 0,
-            offers: [],
-            status: "pending",
-            verified: false,
-            seller: req.user._id,
-        });
-        res.status(201).json(listing.toPublicJSON());
-    } catch (err) {
-        res.status(500).json({ message: err.message });
+    if (req.query.niche !== undefined) query.category = readText(req.query.niche, "Category", 40);
+    if (req.query.monetized === "true") query.monetized = true;
+    if (req.query.minFollowers !== undefined) {
+        const count = Number(readText(req.query.minFollowers, "Minimum followers", 16));
+        if (!Number.isSafeInteger(count) || count < 0) throw badRequest("Invalid minimum follower count.");
+        query.followersCount = { $gte: count };
     }
-};
-
-// POST /api/listings/:id/watch  -> increment watch count
-const watchListing = async (req, res) => {
-    try {
-        const listing = await Listing.findByIdAndUpdate(
-            req.params.id,
-            { $inc: { watchCount: 1 } },
-            { new: true }
-        );
-        if (!listing) {
-            return res.status(404).json({ message: "Listing not found" });
-        }
-        res.status(200).json({ watchCount: listing.watchCount });
-    } catch (err) {
-        res.status(500).json({ message: err.message });
+    for (const [key, operator] of [["minPrice", "$gte"], ["maxPrice", "$lte"]]) {
+        if (req.query[key] === undefined) continue;
+        const value = Number(readText(req.query[key], "Price", 16));
+        if (!Number.isFinite(value) || value < 0) throw badRequest("Invalid price filter.");
+        query.price = { ...query.price, [operator]: value };
     }
-};
 
-// POST /api/listings/:id/offers  (optionalAuth) -> add an offer
-const addOffer = async (req, res) => {
-    try {
-        const { buyerName, offerAmount } = req.body || {};
-        if (!buyerName || !offerAmount) {
-            return res
-                .status(400)
-                .json({ message: "buyerName and offerAmount are required" });
-        }
-        const listing = await Listing.findById(req.params.id);
-        if (!listing) {
-            return res.status(404).json({ message: "Listing not found" });
-        }
-        listing.offers.push({
-            buyer: req.user ? req.user._id : undefined,
-            buyerName,
-            offerAmount: Number(offerAmount) || 0,
-        });
-        await listing.save();
-        res.status(201).json(listing.offers);
-    } catch (err) {
-        res.status(500).json({ message: err.message });
+    const results = await Listing.find(query).collation(caseInsensitive).sort(sortNewest)
+        .skip((page - 1) * pageSize).limit(pageSize + 1);
+    sendPage(res, results, (listing) => listing.toPublicJSON());
+}
+
+async function getMyListings(req, res) {
+    const page = readPage(req.query.page);
+    const results = await Listing.find({ seller: req.user._id }).select("+offers").sort(sortNewest)
+        .skip((page - 1) * pageSize).limit(pageSize + 1);
+    sendPage(res, results, (listing) => ({
+        ...listing.toPublicJSON(),
+        offers: listing.offers.filter(({ buyer }) => buyer).map(({ buyerName, offerAmount, createdAt }) => ({ buyerName, offerAmount, createdAt })),
+    }));
+}
+
+async function getListingById(req, res) {
+    const listing = await Listing.findOne({ ...await publishedListings(), _id: readId(req.params.id) })
+        .collation(caseInsensitive);
+    if (!listing) return res.status(404).json({ message: "Listing not found." });
+    res.json(listing.toPublicJSON());
+}
+
+function optionalCount(value, label) {
+    if (value === undefined) return undefined;
+    if (!Number.isSafeInteger(value) || value < 0) throw badRequest(label + " must be a nonnegative whole number.");
+    return value;
+}
+
+async function createListing(req, res) {
+    const body = req.body || {};
+    const platform = readText(body.platform, "Platform", 30).toLowerCase();
+    if (!listingPlatforms.includes(platform)) throw badRequest("This platform is unavailable for listings.");
+    const followersCount = optionalCount(body.followersCount, "Followers");
+    const engagement = body.engagement;
+    if (typeof engagement !== "number" || !Number.isFinite(engagement) || engagement < 0 || engagement > 100) {
+        throw badRequest("Engagement must be a number between 0 and 100.");
     }
-};
+    if (typeof body.monetized !== "boolean") throw badRequest("Invalid monetization status.");
 
-module.exports = {
-    getListings,
-    getListingById,
-    createListing,
-    watchListing,
-    addOffer,
-};
+    const audienceAgeRange = body.audienceAgeRange;
+    if (audienceAgeRange !== undefined && !["13-17", "18-24", "25-34", "35-44", "45-54", "55-64", "65+"].includes(audienceAgeRange)) {
+        throw badRequest("Invalid audience age range.");
+    }
+
+    const listing = await Listing.create({
+        platform,
+        title: readText(body.title, "Title", 150),
+        username: readText(body.username, "Username", 100),
+        followersCount,
+        followers: followersCount?.toLocaleString("en-US"),
+        engagement: String(engagement),
+        category: readText(body.category, "Category", 40).toLowerCase(),
+        country: readText(body.country, "Audience country", 100),
+        monthlyViews: optionalCount(body.monthlyViews, "Monthly views"),
+        audienceAgeRange,
+        price: readAmount(body.price, "Price"),
+        monetized: body.monetized,
+        description: readText(body.description, "Description", 1000),
+        seller: req.user._id,
+    });
+    res.status(201).json(listing.toPublicJSON());
+}
+
+async function addOffer(req, res) {
+    const _id = readId(req.params.id);
+    const offerAmount = readAmount(req.body?.offerAmount, "Offer");
+    const published = await publishedListings();
+    const result = await Listing.updateOne({
+        ...published,
+        _id,
+        seller: { ...published.seller, $ne: req.user._id },
+        "offers.buyer": { $ne: req.user._id },
+        "offers.99": { $exists: false },
+    }, {
+        $push: { offers: { buyer: req.user._id, buyerName: req.user.name, offerAmount } },
+    }, { collation: caseInsensitive });
+    if (!result.modifiedCount) {
+        const listing = await Listing.findOne({ ...published, _id }).collation(caseInsensitive).select("seller");
+        if (!listing) return res.status(404).json({ message: "Listing not found." });
+        if (listing.seller?.equals(req.user._id)) {
+            return res.status(409).json({ message: "You cannot make an offer on your own listing." });
+        }
+        return res.status(409).json({ message: "This listing cannot accept another offer from you." });
+    }
+    res.status(201).json({ message: "Offer sent to the seller." });
+}
+
+async function withdraw(req, res) {
+    const result = await withdrawListing(readId(req.params.id), req.user._id);
+    if (!result.modifiedCount) return res.status(404).json({ message: "No active listing found to withdraw." });
+    res.sendStatus(204);
+}
+
+module.exports = { getListings, getMyListings, getListingById, createListing, addOffer, withdraw };

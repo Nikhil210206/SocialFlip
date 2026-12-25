@@ -2,11 +2,13 @@
   "name": "backend",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon server.js",
-    "seed": "node seed.js"
+    "dev": "node --watch server.js",
+    "create-admin": "node scripts/create-admin.js",
+    "report-legacy-data": "node scripts/report-legacy-data.js",
+    "test": "node --test"
   },
   "keywords": [],
   "author": "",
@@ -14,14 +16,14 @@
   "type": "commonjs",
   "dependencies": {
     "bcryptjs": "^3.0.3",
-    "cors": "^2.8.6",
     "dotenv": "^17.4.2",
-    "express": "^5.2.1",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.7.4",
-    "nodemailer": "^10.6.7"
+    "mongoose": "^9.13.6"
   },
-  "devDependencies": {
-    "nodemon": "^3.1.14"
+  "engines": {
+    "node": ">=22.12.0"
   }
 }

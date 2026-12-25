@@ -1,38 +1,24 @@
-import { API_BASE } from "./api";
-
-const TOKEN_KEY = "sf_token";
-
-export const getToken = () => localStorage.getItem(TOKEN_KEY);
-export const setToken = (t) =>
-  t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY);
-
-async function request(method, path, body) {
-  const headers = {};
-  const token = getToken();
-  if (token) headers.Authorization = `Bearer ${token}`;
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-
-  const res = await fetch(`${API_BASE}${path}`, {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
-
-  const text = await res.text();
-  let data;
-  try {
-    data = text ? JSON.parse(text) : null;
-  } catch {
-    data = text;
+async function request(method, path, body, signal) {
+  const timeout = AbortSignal.timeout(12000);
+  const options = { method, signal: signal ? AbortSignal.any([signal, timeout]) : timeout };
+  if (body !== undefined) {
+    options.headers = { "Content-Type": "application/json" };
+    options.body = JSON.stringify(body);
   }
-  if (!res.ok) {
-    throw new Error((data && data.message) || `Request failed (${res.status})`);
+
+  const res = await fetch(path, options);
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => null);
+  if (!res.ok || data === null) {
+    const error = new Error(data?.message || "The service is unavailable. Please try again.");
+    error.status = res.status;
+    throw error;
   }
   return data;
 }
 
 export const api = {
-  get: (p) => request("GET", p),
-  post: (p, b) => request("POST", p, b),
-  patch: (p, b) => request("PATCH", p, b),
+  get: (path, signal) => request("GET", path, undefined, signal),
+  post: (path, body) => request("POST", path, body),
+  patch: (path, body) => request("PATCH", path, body),
 };

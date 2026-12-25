@@ -2,13 +2,12 @@ import React from "react";
 import { SlidersHorizontal, X } from "lucide-react";
 import FilterContent from "./FilterContent";
 
-export default function FilterSidebar({ filters, onFilterChange, onReset }) {
+export default function FilterSidebar({ filters, onFilterChange, onReset, platforms }) {
   const hasActiveFilters =
     filters.platforms.length > 0 ||
-    filters.verifiedOnly ||
     filters.monetizedOnly ||
     filters.minFollowers ||
-    filters.niche !== "All niches" ||
+    Boolean(filters.niche) ||
     filters.search ||
     filters.priceRange[0] > 0 ||
     filters.priceRange[1] < 100000;
@@ -35,7 +34,7 @@ export default function FilterSidebar({ filters, onFilterChange, onReset }) {
 
         {/* Filter Content */}
         <div className="px-5 py-3 scrollbar-thin max-h-[calc(100vh-120px)] overflow-y-auto">
-          <FilterContent filters={filters} onFilterChange={onFilterChange} />
+          <FilterContent platforms={platforms} filters={filters} onFilterChange={onFilterChange} />
         </div>
       </div>
     </aside>

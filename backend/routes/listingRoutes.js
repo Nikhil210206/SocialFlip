@@ -1,19 +1,15 @@
-const express = require("express");
-const router = express.Router();
+const router = require("express").Router();
+const { getListings, getMyListings, getListingById, createListing, addOffer, withdraw } = require("../controllers/listingController");
+const { requireAuth } = require("../middleware/auth");
 
-const {
-    getListings,
-    getListingById,
-    createListing,
-    watchListing,
-    addOffer,
-} = require("../controllers/listingController");
-const { requireAuth, optionalAuth } = require("../middleware/auth");
-
-router.get("/", optionalAuth, getListings);
+router.get("/", (req, res, next) => {
+    if (req.query.mine === "1") return requireAuth(req, res, next);
+    return getListings(req, res);
+}, getMyListings);
 router.get("/:id", getListingById);
 router.post("/", requireAuth, createListing);
-router.post("/:id/watch", watchListing);
-router.post("/:id/offers", optionalAuth, addOffer);
+router.post("/:id/offers", requireAuth, addOffer);
+
+router.patch("/:id/withdraw", requireAuth, withdraw);
 
 module.exports = router;

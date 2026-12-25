@@ -1,58 +1,16 @@
-import React from "react";
+import { PLATFORMS } from "../../lib/constants";
 
-const PLATFORMS = [
-  "YouTube",
-  "Instagram",
-  "TikTok",
-  "Facebook",
-  "Twitter",
-  "LinkedIn",
-  "Twitch",
-  "Discord",
-];
-
-export default function PlatformFilter({ selected, onChange }) {
-  const toggle = (platform) => {
-    if (selected.includes(platform)) {
-      onChange(selected.filter((p) => p !== platform));
-    } else {
-      onChange([...selected, platform]);
-    }
-  };
+export default function PlatformFilter({ platforms, selected, onChange }) {
+  if (!platforms.length) return <p className="text-sm text-slate-600">No platforms available.</p>;
 
   return (
     <div className="space-y-2">
-      {PLATFORMS.map((platform) => (
-        <label
-          key={platform}
-          className="flex items-center gap-2.5 cursor-pointer group"
-        >
-          <div className="relative flex items-center">
-            <input
-              type="checkbox"
-              checked={selected.includes(platform)}
-              onChange={() => toggle(platform)}
-              className="sr-only"
-            />
-            <div
-              className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-all duration-150 ${
-                selected.includes(platform)
-                  ? "bg-purple-600 border-purple-600"
-                  : "bg-white border-gray-300 group-hover:border-purple-400"
-              }`}
-            >
-              {selected.includes(platform) && (
-                <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
-                  <path d="M1 4L3.5 6.5L9 1" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              )}
-            </div>
-          </div>
-          <span className={`text-sm transition-colors duration-150 ${
-            selected.includes(platform) ? "text-gray-900 font-medium" : "text-gray-600 group-hover:text-gray-800"
-          }`}>
-            {platform}
-          </span>
+      {PLATFORMS.filter(({ value }) => platforms.includes(value)).map(({ value, label }) => (
+        <label key={value} className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={selected.includes(value)} onChange={(event) => {
+            onChange(event.target.checked ? [...selected, value] : selected.filter((item) => item !== value));
+          }} />
+          {label}
         </label>
       ))}
     </div>

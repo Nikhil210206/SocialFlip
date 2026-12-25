@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { api, setToken, getToken } from "../lib/apiClient";
+import { api } from "../lib/apiClient";
 
 const AuthContext = createContext(null);
 
@@ -8,39 +8,34 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    (async () => {
-      if (getToken()) {
-        try {
-          const { user } = await api.get("/api/auth/me");
-          setUser(user);
-        } catch {
-          setToken(null);
-        }
-      }
-      setLoading(false);
-    })();
+    // Remove the token from the retired browser-storage session.
+    try {
+      localStorage.removeItem("sf_token");
+    } catch {
+      // Browser storage can be unavailable in private or managed browsers.
+    }
+    let active = true;
+    api.get("/api/auth/me")
+      .then(({ user }) => { if (active) setUser(user); })
+      .catch(() => {})
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
   const login = async (email, password) => {
-    const { token, user } = await api.post("/api/auth/login", { email, password });
-    setToken(token);
+    const { user } = await api.post("/api/auth/login", { email, password });
     setUser(user);
     return user;
   };
 
   const register = async (name, email, password) => {
-    const { token, user } = await api.post("/api/auth/register", {
-      name,
-      email,
-      password,
-    });
-    setToken(token);
+    const { user } = await api.post("/api/auth/register", { name, email, password });
     setUser(user);
     return user;
   };
 
-  const logout = () => {
-    setToken(null);
+  const logout = async () => {
+    await api.post("/api/auth/logout");
     setUser(null);
   };
 
