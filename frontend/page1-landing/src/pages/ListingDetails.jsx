@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import PlatformIcon from "../components/marketplace/PlatformIcon";
+import ListingFacts from "../components/ListingFacts";
 import { api } from "../lib/apiClient";
 import { useApiData } from "../lib/useApiData";
 import { useAuth } from "../context/AuthContext";
@@ -70,20 +71,7 @@ export default function ListingDetails() {
                 <p className="text-sm text-slate-600">{listing.username} · {listing.platform}</p>
               </div>
             </div>
-            <dl className="my-6 grid grid-cols-2 gap-4 text-sm">
-              {[
-                ["Followers", listing.followers],
-                ["Engagement", listing.engagement && listing.engagement + "%"],
-                ["Category", listing.category],
-                ["Audience country", listing.country],
-                ["Monthly views", listing.monthlyViews?.toLocaleString("en-US")],
-                ["Audience age range", listing.audienceAgeRange],
-              ].filter(([, value]) => value != null && value !== "").map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-slate-600">{label}</dt><dd className="font-medium">{value}</dd>
-                </div>
-              ))}
-            </dl>
+            <ListingFacts listing={listing} className="my-6" />
             <h2 className="font-semibold">Description</h2>
             <p className="mt-2 whitespace-pre-wrap break-words text-slate-700">{listing.description}</p>
           </article>

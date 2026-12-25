@@ -23,9 +23,8 @@ export default function Navbar() {
     const handleLogout = async () => {
         setLogoutError("");
         try {
-            await logout();
+            await logout(() => navigate("/"));
             setIsMobileMenuOpen(false);
-            navigate("/");
         } catch {
             setLogoutError("Could not log out. Try again.");
         }

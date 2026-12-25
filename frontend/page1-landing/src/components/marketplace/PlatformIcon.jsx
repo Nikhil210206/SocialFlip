@@ -1,10 +1,11 @@
 import React from "react";
+import { FaSnapchatGhost } from "react-icons/fa";
 
 export default function PlatformIcon({ platform, size = 40 }) {
   const iconSize = size;
 
-  switch (platform) {
-    case "TikTok":
+  switch (platform?.toLowerCase()) {
+    case "tiktok":
       return (
         <svg width={iconSize} height={iconSize} viewBox="0 0 40 40" fill="none">
           <circle cx="20" cy="20" r="20" fill="#000000" />
@@ -14,7 +15,7 @@ export default function PlatformIcon({ platform, size = 40 }) {
           />
         </svg>
       );
-    case "YouTube":
+    case "youtube":
       return (
         <svg width={iconSize} height={iconSize} viewBox="0 0 40 40" fill="none">
           <circle cx="20" cy="20" r="20" fill="#FF0000" />
@@ -25,7 +26,7 @@ export default function PlatformIcon({ platform, size = 40 }) {
           <polygon points="17.5,23.5 24.5,20 17.5,16.5" fill="#FF0000" />
         </svg>
       );
-    case "Instagram":
+    case "instagram":
       return (
         <svg width={iconSize} height={iconSize} viewBox="0 0 40 40" fill="none">
           <defs>
@@ -41,7 +42,7 @@ export default function PlatformIcon({ platform, size = 40 }) {
           <circle cx="26" cy="14" r="1.2" fill="white" />
         </svg>
       );
-    case "Facebook":
+    case "facebook":
       return (
         <svg width={iconSize} height={iconSize} viewBox="0 0 40 40" fill="none">
           <circle cx="20" cy="20" r="20" fill="#1877F2" />
@@ -51,7 +52,7 @@ export default function PlatformIcon({ platform, size = 40 }) {
           />
         </svg>
       );
-    case "Twitter":
+    case "twitter":
       return (
         <svg width={iconSize} height={iconSize} viewBox="0 0 40 40" fill="none">
           <circle cx="20" cy="20" r="20" fill="#000000" />
@@ -61,7 +62,7 @@ export default function PlatformIcon({ platform, size = 40 }) {
           />
         </svg>
       );
-    case "LinkedIn":
+    case "linkedin":
       return (
         <svg width={iconSize} height={iconSize} viewBox="0 0 40 40" fill="none">
           <circle cx="20" cy="20" r="20" fill="#0A66C2" />
@@ -73,7 +74,7 @@ export default function PlatformIcon({ platform, size = 40 }) {
           />
         </svg>
       );
-    case "Twitch":
+    case "twitch":
       return (
         <svg width={iconSize} height={iconSize} viewBox="0 0 40 40" fill="none">
           <circle cx="20" cy="20" r="20" fill="#9146FF" />
@@ -85,7 +86,7 @@ export default function PlatformIcon({ platform, size = 40 }) {
           <rect x="17" y="16" width="2" height="5" fill="#9146FF" />
         </svg>
       );
-    case "Discord":
+    case "discord":
       return (
         <svg width={iconSize} height={iconSize} viewBox="0 0 40 40" fill="none">
           <circle cx="20" cy="20" r="20" fill="#5865F2" />
@@ -95,7 +96,7 @@ export default function PlatformIcon({ platform, size = 40 }) {
           />
         </svg>
       );
-    case "Pinterest":
+    case "pinterest":
       return (
         <svg width={iconSize} height={iconSize} viewBox="0 0 40 40" fill="none">
           <circle cx="20" cy="20" r="20" fill="#E60023" />
@@ -103,6 +104,13 @@ export default function PlatformIcon({ platform, size = 40 }) {
             d="M20 10c-5.5 0-10 4.5-10 10 0 4.2 2.6 7.8 6.3 9.3-.1-.8-.1-2 .2-2.9.3-1 1.9-7.9 1.9-7.9s-.5-.9-.5-2.3c0-2.2 1.3-3.8 2.9-3.8 1.4 0 2 1 2 2.2 0 1.4-.9 3.4-1.3 5.3-.4 1.6.8 2.8 2.3 2.8 2.7 0 4.5-2.9 4.5-7 0-3.7-2.6-6.2-6.4-6.2-4.4 0-6.9 3.3-6.9 6.7 0 1.3.5 2.7 1.1 3.5.1.1.1.3.1.4-.1.5-.4 1.6-.4 1.8-.1.3-.2.4-.5.2-1.9-.9-3.1-3.6-3.1-5.8 0-4.7 3.4-9 9.8-9 5.1 0 9.1 3.7 9.1 8.6 0 5.1-3.2 9.2-7.7 9.2-1.5 0-2.9-.8-3.4-1.7l-.9 3.5c-.3 1.3-1.2 2.9-1.8 3.9.7.2 1.3.3 2 .3 5.5 0 10-4.5 10-10S25.5 10 20 10z"
             fill="white"
           />
+        </svg>
+      );
+    case "snapchat":
+      return (
+        <svg width={iconSize} height={iconSize} viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="20" fill="#FFFC00" />
+          <FaSnapchatGhost x="9" y="9" size={22} color="#000000" />
         </svg>
       );
     default:

@@ -3,25 +3,32 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Users, TrendingUp, MapPin, CheckCircle2 } from "lucide-react";
 import PlatformIcon from "./PlatformIcon";
+import { formatPrice } from "../../lib/utils";
 
 const categoryColors = {
-  Fitness: "bg-pink-100 text-pink-700",
-  Tech: "bg-blue-100 text-blue-700",
-  Travel: "bg-emerald-100 text-emerald-700",
-  Fashion: "bg-purple-100 text-purple-700",
-  Music: "bg-indigo-100 text-indigo-700",
-  Business: "bg-amber-100 text-amber-700",
-  Gaming: "bg-cyan-100 text-cyan-700",
-  Lifestyle: "bg-rose-100 text-rose-700",
-  Food: "bg-orange-100 text-orange-700",
-  Beauty: "bg-fuchsia-100 text-fuchsia-700",
-  Education: "bg-teal-100 text-teal-700",
-  Sports: "bg-green-100 text-green-700",
-  Entertainment: "bg-red-100 text-red-700",
+  fitness: "bg-pink-100 text-pink-700",
+  tech: "bg-blue-100 text-blue-700",
+  travel: "bg-emerald-100 text-emerald-700",
+  fashion: "bg-purple-100 text-purple-700",
+  music: "bg-indigo-100 text-indigo-700",
+  business: "bg-amber-100 text-amber-700",
+  gaming: "bg-cyan-100 text-cyan-700",
+  lifestyle: "bg-rose-100 text-rose-700",
+  food: "bg-orange-100 text-orange-700",
+  beauty: "bg-fuchsia-100 text-fuchsia-700",
+  education: "bg-teal-100 text-teal-700",
+  sports: "bg-green-100 text-green-700",
+  entertainment: "bg-red-100 text-red-700",
+  finance: "bg-lime-100 text-lime-700",
+  art: "bg-violet-100 text-violet-700",
+  health: "bg-sky-100 text-sky-700",
+  parenting: "bg-yellow-100 text-yellow-700",
+  pets: "bg-stone-200 text-stone-700",
+  photography: "bg-slate-200 text-slate-700",
 };
 
 export default function MarketplaceCard({ listing, index }) {
-  const categoryClass = categoryColors[listing.category] || "bg-gray-100 text-gray-700";
+  const categoryClass = categoryColors[listing.category?.toLowerCase()] || "bg-gray-100 text-gray-700";
 
   return (
     <motion.div
@@ -60,7 +67,7 @@ export default function MarketplaceCard({ listing, index }) {
         </div>
 
         {/* Stats Row */}
-        <div className="flex items-center gap-4 text-xs sm:text-sm">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm">
           <div className="flex items-center gap-1.5 text-gray-700">
             <Users size={14} className="text-gray-400" />
             <span className="font-semibold text-gray-800">{listing.followers ?? "—"}</span>
@@ -90,10 +97,10 @@ export default function MarketplaceCard({ listing, index }) {
         </p>
 
         {/* Price + Button */}
-        <div className="flex items-center justify-between pt-1 mt-auto">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 mt-auto">
           <div>
             <span className="text-xl sm:text-2xl font-bold text-gray-900">
-              ${listing.price.toLocaleString("en-US")}
+              {formatPrice(listing.price)}
             </span>
             <span className="text-xs text-gray-400 ml-1 font-medium">USD</span>
           </div>

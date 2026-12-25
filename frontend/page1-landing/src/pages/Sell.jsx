@@ -5,7 +5,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { listingSchema } from "../lib/schema";
 import { api } from "../lib/apiClient";
 import { useApiData } from "../lib/useApiData";
+import { useAuth } from "../context/AuthContext";
 import { PLATFORMS, NICHE_CATEGORIES, AUDIENCE_AGE_RANGES } from "../lib/constants";
+
+// Holds a form rejected by an expired session until the same user signs back in.
+let draft = null;
 
 const inputClass = "mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm";
 const optionalNumber = (value) => value === "" ? undefined : Number(value);
@@ -21,21 +25,24 @@ function Field({ name, label, error, children }) {
 }
 
 export default function SellPage() {
+  const { user } = useAuth();
   const { data, loading, error } = useApiData("/api/config");
   const [submitError, setSubmitError] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm({
     resolver: zodResolver(listingSchema),
-    defaultValues: { monetized: false },
+    defaultValues: draft?.userId === user.id ? draft.values : { monetized: false },
   });
 
   async function submit(values) {
     setSubmitError("");
     try {
       await api.post("/api/listings", values);
-      reset();
+      draft = null;
+      reset({ monetized: false });
       setSubmitted(true);
     } catch (failure) {
+      if (failure.status === 401) draft = { userId: user.id, values };
       setSubmitError(failure.message);
     }
   }

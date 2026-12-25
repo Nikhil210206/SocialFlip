@@ -3,7 +3,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, sessionExpired } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from;
@@ -34,6 +34,11 @@ export default function LoginPage() {
         <h1 className="text-2xl font-bold text-gray-900 mb-1">Welcome back</h1>
         <p className="text-sm text-gray-500 mb-6">Log in to buy, sell and manage listings.</p>
 
+        {sessionExpired && !error && (
+          <p role="status" className="mb-4 text-sm text-slate-700 bg-slate-100 rounded-lg px-3 py-2">
+            Your session expired. Please log in again.
+          </p>
+        )}
         {error && (
           <div role="alert" className="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
             {error}

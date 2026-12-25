@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { api } from "../lib/apiClient";
 import { useApiData } from "../lib/useApiData";
+import { formatPrice } from "../lib/utils";
+import ListingFacts from "../components/ListingFacts";
 import Pagination from "../components/Pagination";
 
 function ReviewCard({ listing, refresh }) {
@@ -27,6 +29,8 @@ function ReviewCard({ listing, refresh }) {
       <h2 className="font-semibold">{listing.title}</h2>
       <p className="text-sm text-slate-600">{listing.username} · {listing.platform} · {listing.status}</p>
       {listing.sellerName && <p className="mt-1 text-sm text-slate-700">Submitted by {listing.sellerName} · {listing.sellerEmail}</p>}
+      <ListingFacts listing={listing} className="mt-3 sm:grid-cols-4"
+        extra={[["Asking price", formatPrice(listing.price)], ["Monetized", listing.monetized ? "Yes" : "No"]]} />
       <p className="mt-3 whitespace-pre-wrap break-words text-sm">{listing.description}</p>
       {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
       <div className="mt-3 flex flex-wrap gap-4 text-sm">

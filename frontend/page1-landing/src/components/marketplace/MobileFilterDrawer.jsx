@@ -30,7 +30,7 @@ export default function MobileFilterDrawer({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-black/40 z-40 lg:hidden"
+            className="fixed inset-0 bg-black/40 z-[110] lg:hidden"
             onClick={onClose}
           />
 
@@ -40,7 +40,7 @@ export default function MobileFilterDrawer({
             animate={{ x: 0 }}
             exit={{ x: "-100%" }}
             transition={{ type: "spring", damping: 30, stiffness: 300 }}
-            className="fixed left-0 top-0 bottom-0 w-[300px] max-w-[85vw] bg-white z-50 lg:hidden flex flex-col shadow-2xl"
+            className="fixed left-0 top-0 bottom-0 w-[300px] max-w-[85vw] bg-white z-[120] lg:hidden flex flex-col shadow-2xl"
           >
             {/* Drawer Header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 flex-shrink-0">
