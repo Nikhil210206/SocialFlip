@@ -23,6 +23,8 @@ async function createAdmin() {
 
 createAdmin().catch((error) => {
     if (error.code === 11000) console.error("An account already exists with that email.");
+    else if (/auth(entication)? failed/i.test(error.message)) console.error("Could not create admin: MongoDB refused the username or password in MONGODB_URI.");
+    else if (/not (allowed|authorized)/i.test(error.message)) console.error("Could not create admin: this database user is not allowed to write to the database.");
     else console.error("Could not create admin:", error.name === "Error" ? error.message : error.name);
     process.exitCode = 1;
 }).finally(() => mongoose.disconnect());
