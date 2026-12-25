@@ -1,5 +1,3 @@
-import React from "react";
-
 export default function PriceSlider({ value, onChange, min = 0, max = 100000 }) {
   const handleMinChange = (e) => {
     const newMin = Math.min(Number(e.target.value), value[1] - 1);
@@ -19,10 +17,10 @@ export default function PriceSlider({ value, onChange, min = 0, max = 100000 }) 
       {/* Dual Range Slider */}
       <div className="relative h-5 flex items-center">
         {/* Track */}
-        <div className="absolute w-full h-1.5 bg-gray-200 rounded-full" />
+        <div className="absolute w-full h-[3px] bg-ink/[0.14]" />
         {/* Active Track */}
         <div
-          className="absolute h-1.5 bg-purple-500 rounded-full"
+          className="absolute h-[3px] bg-accent"
           style={{ left: `${minPercent}%`, width: `${maxPercent - minPercent}%` }}
         />
         {/* Min Thumb */}
@@ -50,9 +48,9 @@ export default function PriceSlider({ value, onChange, min = 0, max = 100000 }) 
       </div>
 
       {/* Labels */}
-      <div className="flex justify-between text-xs text-gray-500 font-medium">
+      <div className="flex justify-between text-sm tabular-nums">
         <span>${value[0].toLocaleString("en-US")}</span>
-        <span>{value[1] === max ? "Any maximum" : "$" + value[1].toLocaleString("en-US")}</span>
+        <span>{value[1] === max ? "No limit" : "$" + value[1].toLocaleString("en-US")}</span>
       </div>
     </div>
   );

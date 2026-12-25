@@ -13,3 +13,10 @@ const priceFormat = new Intl.NumberFormat("en-US", {
 export function formatPrice(price) {
   return priceFormat.format(price);
 }
+
+const countFormat = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+
+// 12500 becomes 12.5K.
+export function formatCount(count) {
+  return count == null ? "—" : countFormat.format(count);
+}

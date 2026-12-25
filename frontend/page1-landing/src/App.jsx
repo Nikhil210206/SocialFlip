@@ -1,5 +1,5 @@
-import { lazy, Suspense } from "react";
-import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
+import { Link, Navigate, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
 import NavBar from "./components/NavBar";
 import LandingPage from "./components/Landing";
 import Footer from "./components/Footer";
@@ -16,17 +16,17 @@ const AdminPage = lazy(() => import("./pages/Admin"));
 function ProtectedRoute({ children, admin = false }) {
   const { user, loading } = useAuth();
   const { pathname } = useLocation();
-  if (loading) return <p className="p-8" role="status">Loading session…</p>;
+  if (loading) return <p className="shell py-14" role="status">Loading session…</p>;
   if (!user) return <Navigate to="/login" state={{ from: pathname }} replace />;
-  if (admin && user.role !== "admin") return <p className="p-8">Admin access required.</p>;
+  if (admin && user.role !== "admin") return <p className="shell py-14">Admin access required.</p>;
   return children;
 }
 
 function NotFound() {
   return (
-    <div className="mx-auto max-w-lg px-4 py-20 text-center">
-      <h1 className="text-2xl font-semibold">Page not found</h1>
-      <Link to="/marketplace" className="mt-4 inline-block text-indigo-700">Go to marketplace</Link>
+    <div className="shell pb-12 pt-10 sm:pt-14">
+      <h1 className="heading">Page not found</h1>
+      <Link to="/marketplace" className="cut-button mt-8 h-12">Go to marketplace</Link>
     </div>
   );
 }
@@ -34,12 +34,19 @@ function NotFound() {
 export default function App() {
   const { pathname } = useLocation();
   const bare = pathname === "/login" || pathname === "/signup";
+  const home = pathname === "/";
+  const navigationType = useNavigationType();
+
+  // New pages open at the top. Back and Forward keep the browser's own position.
+  useEffect(() => {
+    if (navigationType !== "POP") window.scrollTo(0, 0);
+  }, [pathname, navigationType]);
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="paper flex min-h-screen flex-col">
       {!bare && <NavBar />}
-      <main className={bare ? "flex-1" : "flex-1 pt-[72px] lg:pt-[88px]"}>
-        <Suspense fallback={<p className="p-8" role="status">Loading…</p>}>
+      <main className={bare || home ? "flex-1" : "flex-1 pt-[72px]"}>
+        <Suspense fallback={<p className="shell py-14" role="status">Loading…</p>}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/marketplace" element={<MarketplacePage />} />

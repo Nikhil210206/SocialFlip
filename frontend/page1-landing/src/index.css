@@ -41,37 +41,187 @@
     @apply flex-1 flex justify-end;
   }
 
-  .btn-login {
-    @apply hidden lg:flex items-center justify-center text-white bg-[#615FFF] rounded-full h-[40px] px-[32px] transition-colors hover:bg-[#4F39F6];
-    font-family: 'Rethink Sans', sans-serif;
-  }
+  .btn-login { @apply h-[40px]; }
 
   .btn-hamburger {
     @apply lg:hidden flex items-center justify-center text-black;
   }
 }
 
+/* The flipearn look. App.jsx puts .paper on the whole app. */
+.paper {
+  --gutter: 20px;
+  --hairline: rgb(26 26 26 / 0.14);
+  @apply bg-paper font-brand text-ink;
+}
+@media (min-width: 640px) {
+  .paper { --gutter: 24px; }
+}
+
+.paper .shell {
+  max-width: 1320px;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.paper .navbar {
+  @apply bg-paper;
+  padding-inline: calc(max(0px, (100% - 1320px) / 2) + var(--gutter));
+  transition: background-color 0.25s;
+}
+.paper .navbar:not(.over-hero) { background: #fff url("./assets/ink/line.svg") 0 100% / 100% 4px no-repeat; }
+.paper .navbar.over-hero { background: #4632e0; }
+.over-hero .logo { filter: brightness(0) invert(1); }
+.paper .over-hero :is(.nav-link, .btn-hamburger, .actions-container > span) { color: #fff; }
+.over-hero .nav-link:hover, .over-hero .nav-link.active { text-decoration: underline; text-underline-offset: 0.4em; }
+.paper .mobile-menu { background: #fff url("./assets/ink/line.svg") 0 100% / 100% 4px no-repeat; }
+.paper .actions-container { @apply items-center; }
+.paper .nav-link { @apply text-ink/65 hover:text-ink; }
+.paper .nav-link.active { @apply text-ink; }
+
+.paper :focus-visible {
+  outline: 2px solid rgb(70 50 224);
+  outline-offset: 2px;
+}
+
+/* Some browsers only draw a border image when the border has a width. Keep this above every border-image rule:
+   the border shorthand, which minifiers may write here, resets border-image. */
+.tile, .cut-button, .btn-login, .outline-button, .field, .notice, .stamp, .tag, .market-title form, .market-title button { border-width: 1px; border-style: solid; border-color: transparent; }
+
+/* Headings use the sign lettering from the hero. */
+.heading { @apply font-sign text-[clamp(50px,6vw,88px)] leading-[0.95]; }
+.subheading { @apply font-sign text-[32px] leading-none; }
+
+/* The handwritten "flip" in the hero. */
+.script {
+  display: inline-block;
+  padding: 0.1em 0.14em 0.1em 0.05em;
+  margin: -0.1em -0.1em -0.1em 0;
+  font: 400 1.16em/0.8 "Great Vibes", "Snell Roundhand", cursive;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: rgb(70 50 224);
+  clip-path: inset(-40% 100% -40% -12%);
+  transition: clip-path 1.1s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.script.written { clip-path: inset(-40% -14% -40% -12%); }
+
+/* The market square: by day on Home, by night in the footer. The colours match src/components/MarketHero.jsx. */
+.market-hero { position: relative; height: 94svh; min-height: 620px; max-height: 1120px; overflow: hidden; background: #4632e0; color: #fff; }
+.market-hero canvas, .night-square canvas { position: absolute; left: 0; top: 0; }
+.market-title { position: absolute; inset: max(15%, 118px) 0 auto; padding: 0 var(--gutter); text-align: center; }
+.market-title h1 { position: relative; display: inline-block; padding-top: 0.06em; font: 400 clamp(128px, min(18vw, 27svh), 288px)/0.8 "League Gothic", "Arial Narrow", sans-serif; letter-spacing: -0.012em; }
+.market-title .script { position: absolute; left: -0.78em; top: -0.3em; margin: 0; font-size: 0.6em; line-height: 1; color: #ff9f43; -webkit-text-stroke: 0.075em #4632e0; paint-order: stroke fill; rotate: -4deg; }
+.market-title p { margin: 22px auto; font-size: 20px; line-height: 1.35; text-wrap: balance; }
+.market-title form { display: flex; align-items: center; width: min(100%, 400px); height: 58px; margin: 0 auto; padding: 0 7px 0 20px; border-image: url("./assets/ink/cut-white.svg") 8 fill / 8px; color: rgb(26 26 26); }
+.market-title form:focus-within { outline: 3px solid #ff9f43; outline-offset: 2px; }
+.market-title input { flex: 1; min-width: 0; height: 100%; background: none; }
+.market-title input::placeholder { color: rgb(26 26 26 / 0.65); }
+.paper .market-title input:focus { outline: none; }
+.market-title button { @apply h-[44px] px-6 font-medium text-white; border-image: url("./assets/ink/cut-dark.svg") 8 fill / 8px; }
+@media (max-width: 699px) {
+  .market-title { top: 17%; }
+  .market-title h1 { font-size: min(52vw, 27svh); }
+  .market-title .script { left: -0.1em; top: -0.74em; font-size: 0.54em; }
+  .market-title p { max-width: 300px; margin-block: 18px; font-size: 18px; }
+}
+.night-footer { position: relative; margin-top: 112px; overflow: hidden; @apply bg-ink text-white; }
+.night-footer nav a { text-underline-offset: 0.4em; }
+.night-footer nav a:hover { text-decoration: underline; }
+.paper .night-footer :focus-visible, .paper .over-hero :focus-visible { outline-color: #fff; }
+.night-square { position: relative; height: clamp(272px, 38vw, 560px); margin-top: 24px; }
+.night-square canvas:first-child { width: 100%; height: 100%; }
+
+.auth-panel { position: relative; overflow: hidden; background: #4632e0; }
+.auth-panel canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Hand-ruled shapes. The drawings in assets/ink stretch to fit, so no two sizes look the same. */
+.tile { border-image: url("./assets/ink/card.svg") 8 fill / 8px; }
+.tile:has(a:hover) { border-image-source: url("./assets/ink/card-hover.svg"); }
+
+.cut-button, .btn-login {
+  @apply inline-flex items-center justify-center whitespace-nowrap px-6 font-medium text-white disabled:opacity-60;
+  border-image: url("./assets/ink/cut.svg") 8 fill / 8px;
+}
+.cut-button:hover, .btn-login:hover { border-image-source: url("./assets/ink/cut-dark.svg"); }
+
+.outline-button {
+  @apply inline-flex h-10 items-center justify-center whitespace-nowrap px-4 font-medium disabled:opacity-50;
+  border-image: url("./assets/ink/field.svg") 8 fill / 8px;
+}
+.outline-button:enabled:hover { border-image-source: url("./assets/ink/card-hover.svg"); }
+
+.field {
+  @apply block w-full bg-transparent px-3.5 py-2.5 placeholder:text-ink/65;
+  border-image: url("./assets/ink/field.svg") 8 fill / 8px;
+}
+.field[aria-invalid="true"] { border-image-source: url("./assets/ink/error.svg"); }
+.select { position: relative; display: block; }
+.select .field { @apply cursor-pointer appearance-none pr-10; }
+.select::after {
+  content: ""; position: absolute; right: 16px; top: 50%; width: 8px; height: 8px; margin-top: -7px;
+  border: solid; border-width: 0 1.5px 1.5px 0; rotate: 45deg; pointer-events: none;
+}
+
+.over-hero .btn-login { color: rgb(26 26 26); border-image-source: url("./assets/ink/cut-white.svg"); }
+@media (max-width: 1023px) { .btn-login { display: none; } }
+
+.ruled { background: url("./assets/ink/line.svg") 0 0 / 100% 4px no-repeat; }
+
+/* A market price tag. */
+.tag {
+  @apply inline-block whitespace-nowrap font-sign text-[30px] leading-none tabular-nums text-ink;
+  padding: 10px 14px 9px 38px;
+  border-image: url("./assets/ink/tag.svg") 8 10 8 32 fill / 8px 10px 8px 32px;
+}
+li:nth-child(odd) > a .tag, .tile:nth-child(3n + 1) .tag { rotate: -2deg; }
+li:nth-child(even) > a .tag, .tile:nth-child(3n + 2) .tag { rotate: 1.5deg; }
+
+/* A price list: the name, dots, then the figure. */
+.fact { @apply flex items-baseline gap-2 py-1.5 text-lg; }
+.fact::before { content: ""; order: 1; flex: 1; min-width: 24px; border-bottom: 2px dotted rgb(26 26 26 / 0.45); }
+.fact dt { order: 0; }
+.fact dd { order: 2; @apply min-w-0 break-words text-right font-medium; }
+
+.notice { @apply px-4 py-3; border-image: url("./assets/ink/field.svg") 8 fill / 8px; }
+.notice.error { @apply text-red-800; border-image-source: url("./assets/ink/error.svg"); }
+.stamp {
+  @apply inline-block whitespace-nowrap px-3 pb-1 pt-1.5 font-sign text-[22px] uppercase leading-none tracking-wide text-accent;
+  border-image: url("./assets/ink/stamp.svg") 8 / 8px;
+  rotate: -3deg;
+}
+
+.text-link {
+  @apply font-medium text-accent underline decoration-accent/40 underline-offset-4 transition-colors duration-200 hover:decoration-accent;
+}
+
+.skeleton { @apply bg-ink/[0.08]; }
+
+@media (prefers-reduced-motion: reduce) {
+  .script { transition: none; }
+}
+
+/* Two sliders overlap. Only the thumbs take the pointer, so both stay draggable. */
+.range-slider { pointer-events: none; }
+.range-slider::-webkit-slider-thumb { pointer-events: auto; }
+.range-slider::-moz-range-thumb { pointer-events: auto; }
 .range-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #7c3aed;
+  background: #4632e0;
   cursor: pointer;
   border: 2px solid white;
-  box-shadow: 0 0 0 1px #7c3aed, 0 2px 4px rgba(124, 58, 237, 0.3);
-  transition: box-shadow 0.2s;
-}
-.range-slider::-webkit-slider-thumb:hover {
-  box-shadow: 0 0 0 1px #7c3aed, 0 2px 8px rgba(124, 58, 237, 0.5);
+  box-shadow: 0 0 0 1px #4632e0;
 }
 .range-slider::-moz-range-thumb {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #7c3aed;
+  background: #4632e0;
   cursor: pointer;
   border: 2px solid white;
-  box-shadow: 0 0 0 1px #7c3aed;
+  box-shadow: 0 0 0 1px #4632e0;
 }

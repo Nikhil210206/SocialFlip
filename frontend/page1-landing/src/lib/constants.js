@@ -41,3 +41,12 @@ export const AUDIENCE_AGE_RANGES = [
   { label: "55–64", value: "55-64" },
   { label: "65+", value: "65+" },
 ];
+
+export const STATUS_LABELS = { pending: "Awaiting review", verified: "Reviewed", sold: "Archived listing", withdrawn: "Withdrawn" };
+
+const labels = new Map([...PLATFORMS, ...NICHE_CATEGORIES].map(({ value, label }) => [value, label]));
+
+// Listings store lowercase identifiers. Show people the proper name.
+export function labelFor(value) {
+  return labels.get(value?.toLowerCase()) ?? value;
+}

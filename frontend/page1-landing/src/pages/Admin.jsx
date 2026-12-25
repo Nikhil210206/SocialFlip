@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { api } from "../lib/apiClient";
 import { useApiData } from "../lib/useApiData";
+import { labelFor, STATUS_LABELS } from "../lib/constants";
 import { formatPrice } from "../lib/utils";
 import ListingFacts from "../components/ListingFacts";
+import PlatformIcon from "../components/marketplace/PlatformIcon";
 import Pagination from "../components/Pagination";
 
 function ReviewCard({ listing, refresh }) {
@@ -25,35 +27,43 @@ function ReviewCard({ listing, refresh }) {
   }
 
   return (
-    <article className="rounded-xl border bg-white p-5">
-      <h2 className="font-semibold">{listing.title}</h2>
-      <p className="text-sm text-slate-600">{listing.username} · {listing.platform} · {listing.status}</p>
-      {listing.sellerName && <p className="mt-1 text-sm text-slate-700">Submitted by {listing.sellerName} · {listing.sellerEmail}</p>}
-      <ListingFacts listing={listing} className="mt-3 sm:grid-cols-4"
+    <article className="ruled py-7">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="flex min-w-0 items-center gap-4">
+          <PlatformIcon platform={listing.platform} size={48} />
+          <div className="min-w-0">
+            <h2 className="break-words text-xl font-medium leading-snug">{listing.title}</h2>
+            <p className="break-words text-ink/65">{listing.username} on {labelFor(listing.platform)}</p>
+          </div>
+        </div>
+        <span className={listing.status === "verified" ? "stamp" : "text-ink/65"}>{STATUS_LABELS[listing.status] || listing.status}</span>
+      </div>
+      {listing.sellerName && <p className="mt-4 break-words">Submitted by {listing.sellerName}, {listing.sellerEmail}</p>}
+      <ListingFacts listing={listing} className="mt-4 max-w-[960px] gap-x-12 md:columns-2"
         extra={[["Asking price", formatPrice(listing.price)], ["Monetized", listing.monetized ? "Yes" : "No"]]} />
-      <p className="mt-3 whitespace-pre-wrap break-words text-sm">{listing.description}</p>
-      {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
-      <div className="mt-3 flex flex-wrap gap-4 text-sm">
+      <p className="mt-5 max-w-[70ch] whitespace-pre-wrap break-words">{listing.description}</p>
+      {error && <p role="alert" className="notice error mt-4">{error}</p>}
+      <div className="mt-5 flex flex-wrap gap-3 empty:hidden">
         {listing.status === "pending" && listing.canReview && (
-          <button type="button" className="text-indigo-700 underline" onClick={() => setConfirming(!confirming)}>
+          <button type="button" className={confirming ? "outline-button" : "cut-button h-10"} onClick={() => setConfirming(!confirming)}>
             {confirming ? "Cancel review" : "Review listing"}
           </button>
         )}
         {["pending", "verified"].includes(listing.status) && (
-          <button type="button" disabled={busy} className="text-red-700 underline disabled:opacity-50"
+          <button type="button" disabled={busy} className="outline-button text-red-700"
             onClick={() => submit("withdraw")}>Withdraw listing</button>
         )}
       </div>
       {confirming && (
-        <form className="mt-3 space-y-3 rounded-lg bg-slate-50 p-3" onSubmit={(event) => {
+        <form className="notice mt-4 space-y-4" onSubmit={(event) => {
           event.preventDefault();
           submit("verify");
         }}>
-          <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" required className="mt-1" />
+          <label className="flex cursor-pointer items-start gap-3">
+            <input type="checkbox" required className="mt-1 h-4 w-4 shrink-0 accent-accent" />
             <span>I checked the seller’s ownership and the platform’s transfer rules.</span>
           </label>
-          <button type="submit" disabled={busy} className="rounded-lg bg-indigo-600 px-3 py-2 text-sm text-white disabled:opacity-50">
+          <button type="submit" disabled={busy} className="cut-button h-11">
             {busy ? "Saving…" : "Publish listing"}
           </button>
         </form>
@@ -69,14 +79,14 @@ export default function AdminPage() {
   const refresh = () => setRevision((current) => current + 1);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      <h1 className="mb-5 text-3xl font-semibold">Listing review</h1>
+    <div className="shell pb-12 pt-10 sm:pt-14">
+      <h1 className="heading pb-8 sm:pb-10">Listings to review</h1>
       {loading && <p role="status">Loading listings…</p>}
-      {error && <p role="alert">{error.message} <button className="underline" onClick={refresh}>Try again</button></p>}
+      {error && <p role="alert" className="ruled py-6 text-lg">{error.message} <button className="text-link" onClick={refresh}>Try again</button></p>}
       {data && (
         <>
-          {data.listings.length === 0 && <p>No listings on this page.</p>}
-          <div className="space-y-3">
+          {data.listings.length === 0 && <p className="ruled py-6 text-lg">No listings on this page.</p>}
+          <div>
             {data.listings.map((listing) => <ReviewCard key={listing.id} listing={listing} refresh={refresh} />)}
           </div>
           <Pagination page={page} hasMore={data.hasMore} onChange={setPage} />

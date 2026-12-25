@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import logo from "../assets/logo.svg";
 import { useAuth } from "../context/AuthContext";
@@ -14,6 +14,20 @@ export default function Navbar() {
     const navigate = useNavigate();
     const { user, logout } = useAuth();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+    // On Home the bar takes the colour of the drawing until it has scrolled away.
+    const [overHero, setOverHero] = useState(true);
+    useEffect(() => {
+        if (location.pathname !== "/") return;
+        const update = () => {
+            const hero = document.querySelector(".market-hero");
+            setOverHero(!!hero && hero.getBoundingClientRect().bottom > 110);
+        };
+        update();
+        window.addEventListener("scroll", update, { passive: true });
+        return () => window.removeEventListener("scroll", update);
+    }, [location.pathname]);
+    const onDrawing = location.pathname === "/" && overHero && !isMobileMenuOpen;
 
     const links = [...BASE_LINKS];
     if (user) links.push({ name: "My listings", path: "/profile" });
@@ -31,8 +45,8 @@ export default function Navbar() {
     };
 
     return (
-        <nav className="navbar">
-            {logoutError && <p role="alert" className="absolute top-full right-4 rounded bg-white p-2 text-red-700 shadow">{logoutError}</p>}
+        <nav className={"navbar" + (onDrawing ? " over-hero" : "")}>
+            {logoutError && <p role="alert" className="absolute top-full right-4 notice error">{logoutError}</p>}
             <div className="logo-container">
                 <Link to="/"><img src={logo} alt="flipearn" className="logo" /></Link>
             </div>
@@ -55,7 +69,7 @@ export default function Navbar() {
             <div className="actions-container">
                 {user ? (
                     <>
-                        <span className="hidden lg:inline text-sm text-gray-600 mr-2">
+                        <span className="hidden lg:inline mr-3 text-ink/65">
                             Hi, {user.name.split(" ")[0]}
                         </span>
                         <button onClick={handleLogout} className="btn-login">Logout</button>
@@ -77,12 +91,12 @@ export default function Navbar() {
             </div>
 
             {isMobileMenuOpen && (
-                <div className="absolute top-[72px] left-0 w-full bg-white flex flex-col items-center py-6 shadow-md lg:hidden z-40 gap-4 border-t border-gray-100">
+                <div className="mobile-menu absolute top-[72px] left-0 w-full z-40 flex flex-col items-start gap-4 bg-white px-[var(--gutter)] py-6 lg:hidden">
                     {links.map((link) => (
                         <Link
                             key={link.path}
                             to={link.path}
-                            className="text-[#1E2939] hover:text-black font-['Rethink_Sans'] text-[18px] font-medium"
+                            className="font-sign text-[32px] leading-none"
                             onClick={() => setIsMobileMenuOpen(false)}
                         >
                             {link.name}
@@ -91,14 +105,14 @@ export default function Navbar() {
                     {user ? (
                         <button
                             onClick={handleLogout}
-                            className="mt-2 flex items-center justify-center text-white bg-[#615FFF] hover:bg-[#4F39F6] transition-colors rounded-full h-[44px] px-[32px] w-[200px] font-['Rethink_Sans'] font-medium"
+                            className="cut-button mt-2 h-12"
                         >
                             Logout
                         </button>
                     ) : (
                         <Link
                             to="/login"
-                            className="mt-2 flex items-center justify-center text-white bg-[#615FFF] hover:bg-[#4F39F6] transition-colors rounded-full h-[44px] px-[32px] w-[200px] font-['Rethink_Sans'] font-medium"
+                            className="cut-button mt-2 h-12"
                             onClick={() => setIsMobileMenuOpen(false)}
                         >
                             Login

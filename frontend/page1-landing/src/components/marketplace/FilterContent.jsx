@@ -1,27 +1,22 @@
-import React, { useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import SearchBar from "./SearchBar";
 import PlatformFilter from "./PlatformFilter";
 import PriceSlider from "./PriceSlider";
 import { NICHE_CATEGORIES } from "../../lib/constants";
 
-function CollapsibleSection({ title, children, defaultOpen = true }) {
-  const [open, setOpen] = useState(defaultOpen);
+function CollapsibleSection({ title, children }) {
+  const [open, setOpen] = useState(true);
 
   return (
-    <div className="border-b border-gray-100 last:border-0">
-      <button
-        onClick={() => setOpen(!open)}
-        className="w-full flex items-center justify-between py-3 text-left"
-      >
-        <span className="text-sm font-semibold text-gray-800">{title}</span>
-        {open ? (
-          <ChevronUp size={16} className="text-gray-400" />
-        ) : (
-          <ChevronDown size={16} className="text-gray-400" />
-        )}
+    <div className="ruled">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
+        className="flex w-full items-center justify-between py-4 text-left font-medium">
+        {title}
+        <ChevronDown size={16} aria-hidden="true"
+          className={"text-ink/65 transition-transform duration-300 ease-ui motion-reduce:transition-none" + (open ? " rotate-180" : "")} />
       </button>
-      {open && <div className="pb-4">{children}</div>}
+      {open && <div className="pb-5">{children}</div>}
     </div>
   );
 }
@@ -32,93 +27,40 @@ export default function FilterContent({ filters, onFilterChange, platforms }) {
   };
 
   return (
-    <div className="space-y-0">
-      {/* Search */}
-      <div className="pb-4 border-b border-gray-100">
-        <SearchBar
-          value={filters.search}
-          onChange={(search) => update({ search })}
-        />
+    <div>
+      <div className="pb-5">
+        <SearchBar value={filters.search} onChange={(search) => update({ search })} />
       </div>
 
-      {/* Platform */}
       <CollapsibleSection title="Platform">
-        <PlatformFilter
-          platforms={platforms}
-          selected={filters.platforms}
-          onChange={(platforms) => update({ platforms })}
-        />
+        <PlatformFilter platforms={platforms} selected={filters.platforms}
+          onChange={(platforms) => update({ platforms })} />
       </CollapsibleSection>
 
-      {/* Price Range */}
-      <CollapsibleSection title="Price Range">
-        <PriceSlider
-          value={filters.priceRange}
-          onChange={(priceRange) => update({ priceRange })}
-        />
+      <CollapsibleSection title="Price">
+        <PriceSlider value={filters.priceRange} onChange={(priceRange) => update({ priceRange })} />
       </CollapsibleSection>
 
-      {/* Min Followers */}
-      <CollapsibleSection title="Minimum Followers">
-        <input
-          aria-label="Minimum followers"
-          type="text"
-          inputMode="numeric"
-          maxLength={15}
-          value={filters.minFollowers}
-          onChange={(e) => update({ minFollowers: e.target.value.replace(/[^0-9]/g, "") })}
-          placeholder="Any amount"
-          className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl bg-gray-50 text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-transparent transition-all duration-200"
-        />
+      <CollapsibleSection title="Minimum followers">
+        <input aria-label="Minimum followers" type="text" inputMode="numeric" maxLength={15}
+          value={filters.minFollowers} placeholder="For example 10000" className="field"
+          onChange={(e) => update({ minFollowers: e.target.value.replace(/[^0-9]/g, "") })} />
       </CollapsibleSection>
 
-      {/* Niche */}
       <CollapsibleSection title="Niche">
-        <div className="relative">
-          <select
-            aria-label="Niche"
-            value={filters.niche}
-            onChange={(e) => update({ niche: e.target.value })}
-            className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-xl bg-gray-50 text-gray-700 focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-transparent transition-all duration-200 cursor-pointer appearance-none"
-          >
-            <option value="">All niches</option>
-            {NICHE_CATEGORIES.map(({value, label}) => <option key={value} value={value}>{label}</option>)}
-          </select>
-          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-500">
-            <ChevronDown size={14} />
-          </div>
-        </div>
+        <span className="select"><select aria-label="Niche" value={filters.niche} onChange={(e) => update({ niche: e.target.value })} className="field">
+          <option value="">All niches</option>
+          {NICHE_CATEGORIES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+        </select></span>
       </CollapsibleSection>
 
-      {/* Account Status */}
-      <CollapsibleSection title="Account Status">
-        <div className="space-y-2.5">
-          <label className="flex items-center gap-2.5 cursor-pointer group">
-            <div className="relative flex items-center">
-              <input
-                type="checkbox"
-                checked={filters.monetizedOnly}
-                onChange={(e) => update({ monetizedOnly: e.target.checked })}
-                className="sr-only"
-              />
-              <div
-                className={`w-4 h-4 rounded border-2 flex items-center justify-center transition-all duration-150 ${
-                  filters.monetizedOnly
-                    ? "bg-purple-600 border-purple-600"
-                    : "bg-white border-gray-300 group-hover:border-purple-400"
-                }`}
-              >
-                {filters.monetizedOnly && (
-                  <svg width="10" height="8" viewBox="0 0 10 8" fill="none">
-                    <path d="M1 4L3.5 6.5L9 1" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                )}
-              </div>
-            </div>
-            <span className="text-sm text-gray-600 group-hover:text-gray-800">Monetized accounts only</span>
-          </label>
-        </div>
-      </CollapsibleSection>
+      <div className="ruled py-4">
+        <label className="flex cursor-pointer items-center gap-3">
+          <input type="checkbox" checked={filters.monetizedOnly} className="h-4 w-4 accent-accent"
+            onChange={(e) => update({ monetizedOnly: e.target.checked })} />
+          Monetized accounts only
+        </label>
+      </div>
     </div>
   );
 }

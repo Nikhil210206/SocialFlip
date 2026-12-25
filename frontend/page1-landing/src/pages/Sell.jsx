@@ -11,15 +11,14 @@ import { PLATFORMS, NICHE_CATEGORIES, AUDIENCE_AGE_RANGES } from "../lib/constan
 // Holds a form rejected by an expired session until the same user signs back in.
 let draft = null;
 
-const inputClass = "mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm";
 const optionalNumber = (value) => value === "" ? undefined : Number(value);
 
 function Field({ name, label, error, children }) {
   return (
     <div>
-      <label htmlFor={name} className="text-sm font-medium">{label}</label>
+      <label htmlFor={name} className="font-medium">{label}</label>
       {children}
-      {error && <p id={name + "-error"} className="mt-1 text-sm text-red-700">{error.message}</p>}
+      {error && <p id={name + "-error"} className="mt-1.5 text-sm text-red-700">{error.message}</p>}
     </div>
   );
 }
@@ -41,6 +40,7 @@ export default function SellPage() {
       draft = null;
       reset({ monetized: false });
       setSubmitted(true);
+      window.scrollTo(0, 0); // The form was long. Bring the message into view.
     } catch (failure) {
       if (failure.status === 401) draft = { userId: user.id, values };
       setSubmitError(failure.message);
@@ -49,7 +49,7 @@ export default function SellPage() {
 
   const fieldProps = (name, options) => ({
     id: name,
-    className: inputClass,
+    className: "field mt-1.5",
     "aria-invalid": Boolean(errors[name]),
     "aria-describedby": errors[name] ? name + "-error" : undefined,
     ...register(name, options),
@@ -62,10 +62,10 @@ export default function SellPage() {
   function select(name, label, choices, options) {
     return (
       <Field name={name} label={label} error={errors[name]}>
-        <select {...fieldProps(name, options)}>
-          <option value="">Select…</option>
+        <span className="select mt-1.5"><select {...fieldProps(name, options)} className="field">
+          <option value="">Pick one</option>
           {choices.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-        </select>
+        </select></span>
       </Field>
     );
   }
@@ -73,25 +73,28 @@ export default function SellPage() {
   const platforms = PLATFORMS.filter(({ value }) => data?.listingPlatforms.includes(value));
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
-      <div className="rounded-2xl border bg-white p-6 sm:p-8">
-        <h1 className="text-2xl font-semibold">Submit a listing</h1>
-        {loading && <p role="status" className="mt-4">Loading available platforms…</p>}
-        {error && <p role="alert" className="mt-4">{error.message}</p>}
-        {!loading && !error && !platforms.length && <p className="mt-4">Listing submissions are currently unavailable.</p>}
+    <div className="shell grid grid-cols-1 gap-x-14 gap-y-8 pb-12 pt-10 sm:pt-14 lg:grid-cols-[1fr_1.7fr]">
+      <div className="lg:sticky lg:top-[112px] lg:self-start">
+        <h1 className="heading">Sell an account</h1>
+        <p className="mt-5 max-w-[36ch] text-lg text-ink/65">Somebody checks who owns it and whether the platform lets it change hands. Then it goes on the marketplace.</p>
+      </div>
+      <div className="min-w-0">
+        {loading && <p role="status">Loading available platforms…</p>}
+        {error && <p role="alert">{error.message}</p>}
+        {!loading && !error && !platforms.length && <p>We aren’t taking new listings right now.</p>}
         {submitted && (
-          <div role="status" className="mt-5 rounded-lg bg-green-50 p-4">
-            <p>Your listing was submitted for review.</p>
-            <div className="mt-2 flex gap-4 text-sm font-medium text-indigo-700">
-              <Link to="/profile">View my listings</Link>
-              <button type="button" onClick={() => setSubmitted(false)}>Submit another listing</button>
+          <div role="status">
+            <p className="subheading !leading-tight">Sent. We’ll check your listing before it goes up.</p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Link to="/profile" className="cut-button h-11">View my listings</Link>
+              <button type="button" className="outline-button !h-11" onClick={() => setSubmitted(false)}>List another</button>
             </div>
           </div>
         )}
         {platforms.length > 0 && !submitted && (
-          <form className="mt-5 space-y-5" onSubmit={handleSubmit(submit)} noValidate>
-            <p className="text-sm text-slate-600">Submit only accounts you can transfer under the platform’s rules. Keep login and recovery details private.</p>
-            <div className="grid gap-4 sm:grid-cols-2">
+          <form className="space-y-6" onSubmit={handleSubmit(submit)} noValidate>
+            <p className="text-lg">Only list an account the platform’s rules let you transfer. Don’t put a password or recovery code anywhere in this form.</p>
+            <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2">
               {input("title", "Listing title", undefined, { maxLength: 150 })}
               {select("platform", "Platform", platforms)}
               {input("username", "Account handle", undefined, { maxLength: 100 })}
@@ -103,13 +106,13 @@ export default function SellPage() {
               {select("audienceAgeRange", "Audience age range (optional)", AUDIENCE_AGE_RANGES, { setValueAs: (value) => value || undefined })}
               {input("price", "Asking price (USD)", { valueAsNumber: true }, { type: "number", min: "0.01", step: "0.01" })}
             </div>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" {...register("monetized")} /> Monetized account</label>
+            <label className="flex cursor-pointer items-center gap-3"><input type="checkbox" className="h-4 w-4 accent-accent" {...register("monetized")} /> The account is monetized</label>
             <Field name="description" label="Description" error={errors.description}>
               <textarea {...fieldProps("description")} rows={5} maxLength={1000} />
             </Field>
-            {submitError && <p role="alert" className="text-sm text-red-700">{submitError}</p>}
-            <button disabled={isSubmitting} className="rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white disabled:opacity-50">
-              {isSubmitting ? "Submitting…" : "Submit for review"}
+            {submitError && <p role="alert" className="notice error">{submitError}</p>}
+            <button disabled={isSubmitting} className="cut-button h-12 w-full sm:w-auto">
+              {isSubmitting ? "Sending…" : "Send it for review"}
             </button>
           </form>
         )}

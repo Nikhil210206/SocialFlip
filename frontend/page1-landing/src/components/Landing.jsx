@@ -1,45 +1,52 @@
-import { Link, useNavigate } from "react-router-dom";
-import MarketplaceCard from "./marketplace/MarketplaceCard";
+import { Fragment } from "react";
+import { Link } from "react-router-dom";
+import ListingRow, { ListingRowSkeleton } from "./ListingRow";
+import MarketHero from "./MarketHero";
+import SellingSteps from "./SellingSteps";
+import { PLATFORMS } from "../lib/constants";
 import { useApiData } from "../lib/useApiData";
 
 export default function LandingPage() {
-  const navigate = useNavigate();
   const { data, loading, error } = useApiData("/api/listings");
-  const listings = data?.listings.slice(0, 4) || [];
+  const config = useApiData("/api/config");
+  const listings = data?.listings.slice(0, 5) || [];
+  const platforms = PLATFORMS.filter(({ value }) => config.data?.listingPlatforms.includes(value));
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-12 sm:py-20">
-      <div className="mx-auto max-w-xl text-center">
-        <h1 className="text-4xl font-semibold tracking-tight text-slate-900 sm:text-6xl">
-          Social media <span className="text-indigo-600">marketplace</span>
-        </h1>
-        <p className="mt-4 text-slate-600">
-          Browse reviewed listings or submit an eligible account for review.
-        </p>
-        <form onSubmit={(event) => {
-          event.preventDefault();
-          const q = new FormData(event.currentTarget).get("q").trim();
-          navigate(q ? "/marketplace?" + new URLSearchParams({ q }) : "/marketplace");
-        }} className="mt-6 flex gap-2">
-          <label htmlFor="home-search" className="sr-only">Search listings</label>
-          <input id="home-search" name="q" type="search" maxLength={120} placeholder="Search listings"
-            className="min-w-0 flex-1 rounded-lg border border-slate-300 px-4 py-3" />
-          <button className="rounded-lg bg-indigo-600 px-5 py-3 font-semibold text-white">Search</button>
-        </form>
-        <div className="mt-5 flex justify-center gap-5 text-sm font-semibold text-indigo-700">
-          <Link to="/marketplace">Browse marketplace</Link>
-          <Link to="/sell">Submit a listing</Link>
-        </div>
+    <>
+      <MarketHero />
+      <div className="shell pt-14 sm:pt-20">
+        <section aria-labelledby="latest">
+          <h2 id="latest" className="heading pb-6">Just in</h2>
+          {error && <p role="alert" className="ruled py-6 text-lg">We can’t load the listings right now.</p>}
+          {loading && <p role="status" className="sr-only">Loading listings…</p>}
+          {!loading && !error && !listings.length && (
+            <p className="ruled py-6 text-lg">
+              Nothing for sale yet. <Link to="/sell" className="text-link">List the first one</Link>
+            </p>
+          )}
+          <ul>
+            {loading && [0, 1, 2, 3, 4].map((key) => <ListingRowSkeleton key={key} />)}
+            {listings.map((listing) => <ListingRow key={listing.id} listing={listing} />)}
+          </ul>
+          {listings.length > 0 && (
+            <p className="ruled max-w-none pt-6 text-lg leading-relaxed">
+              <Link to="/marketplace" className="text-link">See everything for sale</Link>
+              {platforms.length > 1 && (
+                <>, or only{" "}
+                  {platforms.map(({ value, label }, index) => (
+                    <Fragment key={value}>
+                      {index > 0 && (index === platforms.length - 1 ? " or " : ", ")}
+                      <Link to={"/marketplace?platform=" + value} className="text-link">{label}</Link>
+                    </Fragment>
+                  ))}.
+                </>
+              )}
+            </p>
+          )}
+        </section>
+        <SellingSteps />
       </div>
-      <div className="mt-16">
-        <h2 className="mb-5 text-2xl font-semibold text-slate-900">Latest listings</h2>
-        {loading && <p role="status">Loading listings…</p>}
-        {error && <p role="alert">Listings are temporarily unavailable.</p>}
-        {!loading && !error && !listings.length && <p className="text-slate-600">No published listings yet.</p>}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {listings.map((listing, index) => <MarketplaceCard key={listing.id} listing={listing} index={index} />)}
-        </div>
-      </div>
-    </section>
+    </>
   );
 }

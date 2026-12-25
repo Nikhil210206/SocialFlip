@@ -1,6 +1,6 @@
-import React from "react";
+import { useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, SlidersHorizontal } from "lucide-react";
+import { X } from "lucide-react";
 import FilterContent from "./FilterContent";
 
 export default function MobileFilterDrawer({
@@ -9,16 +9,15 @@ export default function MobileFilterDrawer({
   filters,
   onFilterChange,
   onReset,
+  hasActiveFilters,
   platforms,
 }) {
-  const hasActiveFilters =
-    filters.platforms.length > 0 ||
-    filters.monetizedOnly ||
-    filters.minFollowers ||
-    Boolean(filters.niche) ||
-    filters.search ||
-    filters.priceRange[0] > 0 ||
-    filters.priceRange[1] < 100000;
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event) => { if (event.key === "Escape") onClose(); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [open, onClose]);
 
   return (
     <AnimatePresence>
@@ -30,7 +29,7 @@ export default function MobileFilterDrawer({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-black/40 z-[110] lg:hidden"
+            className="fixed inset-0 bg-ink/50 z-[110] lg:hidden"
             onClick={onClose}
           />
 
@@ -39,47 +38,24 @@ export default function MobileFilterDrawer({
             initial={{ x: "-100%" }}
             animate={{ x: 0 }}
             exit={{ x: "-100%" }}
-            transition={{ type: "spring", damping: 30, stiffness: 300 }}
-            className="fixed left-0 top-0 bottom-0 w-[300px] max-w-[85vw] bg-white z-[120] lg:hidden flex flex-col shadow-2xl"
+            transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
+            role="dialog" aria-modal="true" aria-label="Filters"
+            className="fixed left-0 top-0 bottom-0 z-[120] flex w-[340px] max-w-[88vw] flex-col bg-paper lg:hidden"
           >
-            {/* Drawer Header */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 flex-shrink-0">
-              <div className="flex items-center gap-2">
-                <SlidersHorizontal size={16} className="text-purple-600" />
-                <span className="text-sm font-semibold text-gray-900">Filters</span>
-              </div>
-              <div className="flex items-center gap-3">
-                {hasActiveFilters && (
-                  <button
-                    onClick={onReset}
-                    className="text-xs text-gray-400 hover:text-red-500 transition-colors duration-150"
-                  >
-                    Clear all
-                  </button>
-                )}
-                <button
-                  onClick={onClose}
-                  className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800 transition-colors"
-                  aria-label="Close filters"
-                >
-                  <X size={18} />
-                </button>
+            <div className="flex h-[72px] shrink-0 items-center justify-between px-5">
+              <h2 className="subheading">Filters</h2>
+              <div className="flex items-center gap-4">
+                {hasActiveFilters && <button type="button" onClick={onReset} className="text-link">Clear</button>}
+                <button type="button" onClick={onClose} aria-label="Close filters" className="-mr-2 p-2"><X size={22} /></button>
               </div>
             </div>
 
-            {/* Scrollable Filter Content */}
-            <div className="flex-1 overflow-y-auto px-5 py-3 scrollbar-thin">
+            <div className="flex-1 overflow-y-auto px-5 pt-5">
               <FilterContent platforms={platforms} filters={filters} onFilterChange={onFilterChange} />
             </div>
 
-            {/* Apply Button */}
-            <div className="flex-shrink-0 px-5 py-4 border-t border-gray-100">
-              <button
-                onClick={onClose}
-                className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-3 rounded-xl text-sm font-semibold hover:opacity-90 transition-opacity"
-              >
-                Apply Filters
-              </button>
+            <div className="ruled shrink-0 px-5 py-4">
+              <button type="button" onClick={onClose} className="cut-button h-12 w-full">Show listings</button>
             </div>
           </motion.div>
         </>

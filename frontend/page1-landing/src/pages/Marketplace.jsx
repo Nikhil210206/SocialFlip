@@ -1,10 +1,13 @@
-import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useCallback, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import FilterSidebar from "../components/marketplace/FilterSidebar";
 import MobileFilterDrawer from "../components/marketplace/MobileFilterDrawer";
-import MarketplaceCard from "../components/marketplace/MarketplaceCard";
+import MarketplaceCard, { MarketplaceCardSkeleton } from "../components/marketplace/MarketplaceCard";
 import Pagination from "../components/Pagination";
 import { useApiData } from "../lib/useApiData";
+import { PLATFORMS } from "../lib/constants";
+
+const gridClass = "grid grid-cols-1 gap-5 md:grid-cols-2";
 
 const defaultFilters = {
   search: "",
@@ -27,9 +30,14 @@ function createQuery(filters, page) {
   return "/api/listings?" + params;
 }
 
-function MarketplaceResults({ search }) {
-  const [filters, setFilters] = useState({ ...defaultFilters, search });
+function isFiltered(filters) {
+  return createQuery(filters, 1) !== createQuery(defaultFilters, 1);
+}
+
+function MarketplaceResults({ search, platform }) {
+  const [filters, setFilters] = useState({ ...defaultFilters, search, platforms: platform ? [platform] : [] });
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
   const config = useApiData("/api/config");
@@ -44,40 +52,50 @@ function MarketplaceResults({ search }) {
     onFilterChange: updateFilters,
     onReset: () => updateFilters(defaultFilters),
     platforms: config.data?.listingPlatforms || [],
+    hasActiveFilters: isFiltered(filters),
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-12">
-      <div className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6">
-        <div className="mb-6 flex items-center justify-between">
-          <h1 className="text-3xl font-semibold text-slate-900">Marketplace</h1>
-          <button className="rounded-lg border bg-white px-4 py-2 lg:hidden" onClick={() => setDrawerOpen(true)}>
-            Filters
-          </button>
-        </div>
-        <div className="flex items-start gap-6">
-          <FilterSidebar {...filterProps} />
-          <section aria-label="Listings" aria-busy={loading} className="min-w-0 flex-1">
-            {loading && <p role="status" className="py-8 text-slate-600">Loading listings…</p>}
-            {error && (
-              <div role="alert" className="py-8 text-red-700">
-                <p>{error.message}</p>
-                <button className="mt-2 underline" onClick={() => setRevision(revision + 1)}>Try again</button>
-              </div>
-            )}
-            {data && (
-              <>
-                {data.listings.length === 0 && <p className="py-8 text-slate-600">No listings match your filters.</p>}
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {data.listings.map((listing, index) => <MarketplaceCard key={listing.id} listing={listing} index={index} />)}
-                </div>
-                <Pagination page={page} hasMore={data.hasMore} onChange={setPage} />
-              </>
-            )}
-          </section>
-        </div>
+    <div className="shell pb-12 pt-10 sm:pt-14">
+      <div className="flex items-end justify-between gap-4 pb-8 sm:pb-10">
+        <h1 className="heading">Accounts for sale</h1>
+        <button type="button" className="outline-button shrink-0 lg:hidden" onClick={() => setDrawerOpen(true)}>
+          Filters
+        </button>
       </div>
-      <MobileFilterDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} {...filterProps} />
+      <div className="flex items-start gap-10">
+        <FilterSidebar {...filterProps} />
+        <section aria-label="Listings" aria-busy={loading} className="min-w-0 flex-1">
+          {loading && (
+            <>
+              <p role="status" className="sr-only">Loading listings…</p>
+              <div className={gridClass}>{[0, 1, 2, 3].map((key) => <MarketplaceCardSkeleton key={key} />)}</div>
+            </>
+          )}
+          {error && (
+            <div role="alert" className="ruled py-6 text-lg">
+              {error.message}{" "}
+              <button type="button" className="text-link" onClick={() => setRevision(revision + 1)}>Try again</button>
+            </div>
+          )}
+          {data && (
+            <>
+              {data.listings.length === 0 && (
+                <p className="ruled py-6 text-lg">
+                  {filterProps.hasActiveFilters
+                    ? <>Nothing matches those filters. <button type="button" className="text-link" onClick={filterProps.onReset}>Clear filters</button></>
+                    : <>Nothing for sale yet. <Link to="/sell" className="text-link">List the first one</Link></>}
+                </p>
+              )}
+              <div className={gridClass}>
+                {data.listings.map((listing) => <MarketplaceCard key={listing.id} listing={listing} />)}
+              </div>
+              <Pagination page={page} hasMore={data.hasMore} onChange={setPage} />
+            </>
+          )}
+        </section>
+      </div>
+      <MobileFilterDrawer open={drawerOpen} onClose={closeDrawer} {...filterProps} />
     </div>
   );
 }
@@ -85,5 +103,6 @@ function MarketplaceResults({ search }) {
 export default function MarketplacePage() {
   const [params] = useSearchParams();
   const search = (params.get("q") || "").slice(0, 120);
-  return <MarketplaceResults key={search} search={search} />;
+  const platform = PLATFORMS.find(({ value }) => value === params.get("platform"))?.value;
+  return <MarketplaceResults key={search + "|" + platform} search={search} platform={platform} />;
 }

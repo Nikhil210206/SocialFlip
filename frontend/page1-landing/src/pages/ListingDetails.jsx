@@ -5,6 +5,8 @@ import ListingFacts from "../components/ListingFacts";
 import { api } from "../lib/apiClient";
 import { useApiData } from "../lib/useApiData";
 import { useAuth } from "../context/AuthContext";
+import { labelFor } from "../lib/constants";
+import { formatPrice } from "../lib/utils";
 
 function OfferForm({ listingId }) {
   const { user, loading } = useAuth();
@@ -28,26 +30,26 @@ function OfferForm({ listingId }) {
   }
 
   return (
-    <section className="mt-6 border-t pt-5">
-      <h2 className="font-semibold">Send an offer</h2>
-      <p className="mt-1 text-sm text-slate-600">Offers express interest. No payment or reservation is made.</p>
+    <section className="ruled mt-6 pt-6">
+      <h2 className="subheading">Make an offer</h2>
+      <p className="mt-2">It tells the seller you’re interested. Nothing is paid and the account isn’t held for you.</p>
       {!user ? (
-        <Link to="/login" state={{ from: "/marketplace/" + listingId }} className="mt-3 inline-block text-indigo-700">
-          Sign in to send an offer
+        <Link to="/login" state={{ from: "/marketplace/" + listingId }} className="cut-button mt-5 h-12 w-full">
+          Log in to make an offer
         </Link>
       ) : !result?.sent && (
-        <form onSubmit={submit} className="mt-3 flex flex-wrap items-end gap-2">
-          <label className="text-sm">
-            Offer amount (USD)
+        <form onSubmit={submit} className="mt-5">
+          <label className="block font-medium">
+            Your offer (USD)
             <input name="offer" type="number" required min="0.01" max="100000000" step="0.01"
-              className="mt-1 block w-40 rounded-lg border px-3 py-2" />
+              className="field mt-1.5 font-normal" />
           </label>
-          <button disabled={busy} className="rounded-lg bg-indigo-600 px-4 py-2 text-white disabled:opacity-50">
+          <button disabled={busy} className="cut-button mt-3 h-12 w-full">
             {busy ? "Sending…" : "Send offer"}
           </button>
         </form>
       )}
-      {result && <p role={result.sent ? "status" : "alert"} className="mt-3 text-sm">{result.message}</p>}
+      {result && <p role={result.sent ? "status" : "alert"} className={"notice mt-4" + (result.sent ? "" : " error")}>{result.message}</p>}
     </section>
   );
 }
@@ -57,28 +59,27 @@ export default function ListingDetails() {
   const { data: listing, error, loading } = useApiData("/api/listings/" + encodeURIComponent(id));
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
-      <Link to="/marketplace" className="text-sm font-medium text-indigo-700">Back to marketplace</Link>
-      {loading && <p className="mt-6" role="status">Loading listing…</p>}
-      {error && <p className="mt-6" role="alert">{error.message}</p>}
+    <div className="shell pb-12 pt-8 sm:pt-10">
+      <Link to="/marketplace" className="text-link">Back to marketplace</Link>
+      {loading && <p className="mt-8 text-lg" role="status">Loading listing…</p>}
+      {error && <p className="mt-8 ruled py-6 text-lg" role="alert">{error.message}</p>}
       {listing && (
-        <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_22rem]">
-          <article className="rounded-2xl border border-slate-200 bg-white p-6">
+        <div className="mt-8 grid grid-cols-1 gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <article>
             <div className="flex items-center gap-3">
               <PlatformIcon platform={listing.platform} size={44} />
-              <div>
-                <h1 className="text-2xl font-semibold">{listing.title}</h1>
-                <p className="text-sm text-slate-600">{listing.username} · {listing.platform}</p>
-              </div>
+              <p className="min-w-0 break-words text-lg text-ink/65">{listing.username} on {labelFor(listing.platform)}</p>
             </div>
-            <ListingFacts listing={listing} className="my-6" />
-            <h2 className="font-semibold">Description</h2>
-            <p className="mt-2 whitespace-pre-wrap break-words text-slate-700">{listing.description}</p>
+            <h1 className="heading mt-5 text-balance break-words">{listing.title}</h1>
+            <ListingFacts listing={listing} className="mt-8 max-w-[560px]"
+              extra={[["Monetized", listing.monetized ? "Yes" : "No"]]} />
+            <h2 className="subheading mt-10">What the seller says</h2>
+            <p className="mt-3 max-w-[65ch] whitespace-pre-wrap break-words text-lg leading-relaxed">{listing.description}</p>
           </article>
-          <aside className="self-start rounded-2xl border border-slate-200 bg-white p-6">
-            <p className="text-sm text-slate-600">Asking price</p>
-            <p className="text-3xl font-semibold">{listing.price.toLocaleString("en-US", { style: "currency", currency: "USD" })}</p>
-            <p className="mt-3 rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700">Checkout is currently unavailable.</p>
+          <aside className="tile self-start p-6 lg:sticky lg:top-[96px]">
+            <p className="mb-2">Asking price</p>
+            <p className="tag !text-[44px]">{formatPrice(listing.price)}</p>
+            <p className="mt-5">You can’t pay on flipearn yet, only make an offer.</p>
             <OfferForm key={listing.id} listingId={listing.id} />
           </aside>
         </div>
