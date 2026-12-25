@@ -82,6 +82,10 @@ export default function SignupPage() {
       </form>
 
       <p className="mt-6">
+        By signing up you agree to the <Link to="/terms" className="text-link">terms</Link>. The{" "}
+        <Link to="/privacy" className="text-link">privacy page</Link> says what we store.
+      </p>
+      <p className="mt-2">
         Already have an account?{" "}
         <Link to="/login" className="text-link">
           Log in

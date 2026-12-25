@@ -7,6 +7,8 @@ const supportedPlatforms = ["youtube", "tiktok", "twitter", "facebook", "linkedi
 const listingPlatforms = [...new Set((process.env.LISTING_PLATFORMS || "")
     .split(",").map((value) => value.trim().toLowerCase()).filter(Boolean))];
 const appOrigin = process.env.APP_ORIGIN || "http://localhost:5173";
+const emailEnabled = Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+const contactEmail = process.env.CONTACT_EMAIL || null;
 
 function validateStartup() {
     if (!process.env.MONGODB_URI) throw new Error("MONGODB_URI is required.");
@@ -24,6 +26,9 @@ function validateStartup() {
     if (process.env.TRUST_PROXY_HOPS !== undefined && !/^[0-9]+$/.test(process.env.TRUST_PROXY_HOPS)) {
         throw new Error("TRUST_PROXY_HOPS must be a nonnegative integer.");
     }
+    if (Boolean(process.env.RESEND_API_KEY) !== Boolean(process.env.EMAIL_FROM)) {
+        throw new Error("Set both RESEND_API_KEY and EMAIL_FROM, or neither.");
+    }
 }
 
-module.exports = { isProduction, appOrigin, cookieName, cookieOptions, sessionDuration, legacyDemoEmails, listingPlatforms, validateStartup };
+module.exports = { isProduction, appOrigin, cookieName, cookieOptions, sessionDuration, legacyDemoEmails, listingPlatforms, emailEnabled, contactEmail, validateStartup };

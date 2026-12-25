@@ -8,15 +8,17 @@ import { labelFor, STATUS_LABELS } from "../lib/constants";
 import { formatPrice } from "../lib/utils";
 import Pagination from "../components/Pagination";
 
-function OwnedListing({ listing, onChange }) {
+function OwnedListing({ listing, onChange, open, onToggle }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function withdraw() {
+  const canAnswer = listing.status === "verified" && listing.offers.some(({ status }) => status === "pending");
+
+  async function send(action, body) {
     setBusy(true);
     setError("");
     try {
-      await api.patch("/api/listings/" + listing.id + "/withdraw");
+      await api.patch("/api/listings/" + listing.id + action, body);
       onChange();
     } catch (failure) {
       setError(failure.message);
@@ -39,20 +41,35 @@ function OwnedListing({ listing, onChange }) {
           <span className={listing.status === "verified" ? "stamp" : "text-ink/65"}>{STATUS_LABELS[listing.status] || listing.status}</span>
           <span className="tag">{formatPrice(listing.price)}</span>
           {["pending", "verified"].includes(listing.status) && (
-            <button type="button" onClick={withdraw} disabled={busy} className="outline-button">
-              {busy ? "Withdrawing…" : "Withdraw"}
-            </button>
+            <button type="button" onClick={() => send("/withdraw")} disabled={busy} className="outline-button">Withdraw</button>
           )}
         </div>
       </div>
       {error && <p role="alert" className="notice error mt-4">{error}</p>}
       {listing.offers.length > 0 && (
-        <details className="mt-4 max-w-[560px] sm:ml-16">
+        <details open={open} onToggle={(event) => onToggle(event.currentTarget.open)} className="mt-4 max-w-[560px] sm:ml-16">
           <summary className="cursor-pointer font-medium">{listing.offers.length} {listing.offers.length === 1 ? "offer" : "offers"}</summary>
+          {canAnswer && <p className="mt-3">Accept an offer and you and the buyer see each other’s email address, so you can sort out the rest.</p>}
           <ul className="mt-3">
-            {listing.offers.map(({ buyerName, offerAmount, createdAt }, index) => (
-              <li key={createdAt + "-" + index} className="fact">
-                <span className="min-w-0 break-words">{buyerName}</span><span className="order-2 font-medium tabular-nums">{formatPrice(offerAmount)}</span>
+            {listing.offers.map((offer) => (
+              <li key={offer.buyerId} className="py-1.5">
+                <div className="fact !py-0">
+                  <span className="min-w-0 break-words">{offer.buyerName}</span><span className="order-2 font-medium tabular-nums">{formatPrice(offer.offerAmount)}</span>
+                </div>
+                {offer.status === "declined" && <p className="text-ink/65">Declined</p>}
+                {offer.status === "accepted" && (
+                  <p className="break-words">Accepted. {offer.buyerEmail
+                    ? <>Write to <a href={"mailto:" + offer.buyerEmail} className="text-link">{offer.buyerEmail}</a></>
+                    : "This buyer’s account is gone."}</p>
+                )}
+                {offer.status === "pending" && listing.status === "verified" && (
+                  <div className="mb-2 mt-2 flex gap-3">
+                    <button type="button" disabled={busy} className="cut-button h-10" aria-label={"Accept the offer from " + offer.buyerName}
+                      onClick={() => send("/offers/" + offer.buyerId, { status: "accepted" })}>Accept</button>
+                    <button type="button" disabled={busy} className="outline-button" aria-label={"Decline the offer from " + offer.buyerName}
+                      onClick={() => send("/offers/" + offer.buyerId, { status: "declined" })}>Decline</button>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -66,6 +83,8 @@ export default function ProfilePage() {
   const { user } = useAuth();
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
+  // Kept here so an answered offer stays open while the list reloads.
+  const [openOffers, setOpenOffers] = useState({});
   const refresh = () => setRevision((current) => current + 1);
   const { data, loading, error } = useApiData("/api/listings?mine=1&page=" + page, revision);
 
@@ -81,7 +100,10 @@ export default function ProfilePage() {
         <>
           {data.listings.length === 0 && <p className="ruled py-6 text-lg">{page === 1 ? "You haven’t listed anything yet." : "No more listings."}</p>}
           <div>
-            {data.listings.map((listing) => <OwnedListing key={listing.id} listing={listing} onChange={refresh} />)}
+            {data.listings.map((listing) => (
+              <OwnedListing key={listing.id} listing={listing} onChange={refresh} open={Boolean(openOffers[listing.id])}
+                onToggle={(open) => setOpenOffers((current) => ({ ...current, [listing.id]: open }))} />
+            ))}
           </div>
           <Pagination page={page} hasMore={data.hasMore} onChange={setPage} />
         </>

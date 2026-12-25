@@ -32,7 +32,7 @@ function OfferForm({ listingId }) {
   return (
     <section className="ruled mt-6 pt-6">
       <h2 className="subheading">Make an offer</h2>
-      <p className="mt-2">It tells the seller you’re interested. Nothing is paid and the account isn’t held for you.</p>
+      <p className="mt-2">It tells the seller you’re interested. Nothing is paid and the account isn’t held for you. If the seller accepts, you’ll see each other’s email address.</p>
       {!user ? (
         <Link to="/login" state={{ from: "/marketplace/" + listingId }} className="cut-button mt-5 h-12 w-full">
           Log in to make an offer

@@ -5,6 +5,7 @@ const offerSchema = new mongoose.Schema(
         buyer: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
         buyerName: String,
         offerAmount: Number,
+        status: { type: String, enum: ["pending", "accepted", "declined"], default: "pending" },
         createdAt: { type: Date, default: Date.now },
     },
     { _id: false }
@@ -40,6 +41,7 @@ const listingSchema = new mongoose.Schema(
 );
 
 listingSchema.index({ seller: 1, createdAt: -1, _id: -1 });
+listingSchema.index({ "offers.buyer": 1, createdAt: -1, _id: -1 });
 listingSchema.index({ status: 1, createdAt: -1, _id: -1 });
 
 listingSchema.methods.toPublicJSON = function () {

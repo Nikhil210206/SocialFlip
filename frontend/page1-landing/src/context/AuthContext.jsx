@@ -46,6 +46,11 @@ export function AuthProvider({ children }) {
     return user;
   };
 
+  // Ask the server again after a link has confirmed an email or changed a password.
+  const refresh = () => api.get("/api/auth/me")
+    .then(({ user }) => setUser(user))
+    .catch((error) => { if (error.status === 401) setUser(null); });
+
   // Leave the page in the same update that clears the user. Otherwise a
   // protected page sees no user first and redirects to the login page.
   const logout = async (leavePage) => {
@@ -57,7 +62,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, sessionExpired, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, sessionExpired, login, register, logout, refresh }}>
       {children}
     </AuthContext.Provider>
   );

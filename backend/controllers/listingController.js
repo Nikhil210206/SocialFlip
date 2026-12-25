@@ -1,4 +1,6 @@
+const mongoose = require("mongoose");
 const Listing = require("../models/Listing");
+const User = require("../models/User");
 const { listingPlatforms } = require("../config/runtime");
 const { badRequest, readText, readId, readAmount, readPage } = require("../utils/input");
 const { publishedListings, sortNewest, pageSize, caseInsensitive, withdrawListing, sendPage } = require("../utils/listings");
@@ -38,10 +40,55 @@ async function getMyListings(req, res) {
     const page = readPage(req.query.page);
     const results = await Listing.find({ seller: req.user._id }).select("+offers").sort(sortNewest)
         .skip((page - 1) * pageSize).limit(pageSize + 1);
+    const accepted = results.flatMap(({ offers }) => offers.filter(({ status }) => status === "accepted").map(({ buyer }) => buyer));
+    const emails = await emailsFor(accepted);
     sendPage(res, results, (listing) => ({
         ...listing.toPublicJSON(),
-        offers: listing.offers.filter(({ buyer }) => buyer).map(({ buyerName, offerAmount, createdAt }) => ({ buyerName, offerAmount, createdAt })),
+        offers: listing.offers.filter(({ buyer }) => buyer).map(({ buyer, buyerName, offerAmount, status, createdAt }) => ({
+            buyerId: String(buyer), buyerName, offerAmount, status, createdAt,
+            // The buyer's address appears only once the seller accepts.
+            ...(status === "accepted" && { buyerEmail: emails.get(String(buyer)) }),
+        })),
     }));
+}
+
+async function emailsFor(ids) {
+    if (!ids.length) return new Map();
+    const users = await User.find({ _id: { $in: ids } }).select("email");
+    return new Map(users.map((user) => [user.id, user.email]));
+}
+
+async function getMyOffers(req, res) {
+    const page = readPage(req.query.page);
+    const results = await Listing.find({ "offers.buyer": req.user._id }).select("+offers").sort(sortNewest)
+        .skip((page - 1) * pageSize).limit(pageSize + 1);
+    const ownOffer = (listing) => listing.offers.find(({ buyer }) => buyer?.equals(req.user._id));
+    const emails = await emailsFor(results.filter((listing) => listing.seller && ownOffer(listing).status === "accepted")
+        .map(({ seller }) => seller));
+    sendPage(res, results, (listing) => {
+        const { offerAmount, status, createdAt } = ownOffer(listing);
+        return {
+            ...listing.toPublicJSON(),
+            offer: {
+                offerAmount, status, createdAt,
+                ...(status === "accepted" && { sellerEmail: emails.get(String(listing.seller)) }),
+            },
+        };
+    });
+}
+
+async function answerOffer(req, res) {
+    const _id = readId(req.params.id);
+    const buyer = new mongoose.Types.ObjectId(readId(req.params.buyerId));
+    const status = req.body?.status;
+    if (!["accepted", "declined"].includes(status)) throw badRequest("Accept or decline the offer.");
+    // Offers from before this field existed have no status and still count as pending.
+    const result = await Listing.updateOne({
+        _id, seller: req.user._id, status: "verified",
+        offers: { $elemMatch: { buyer, status: { $in: ["pending", null] } } },
+    }, { $set: { "offers.$.status": status } });
+    if (!result.modifiedCount) return res.status(409).json({ message: "This offer can no longer be answered." });
+    res.sendStatus(204);
 }
 
 async function getListingById(req, res) {
@@ -122,4 +169,4 @@ async function withdraw(req, res) {
     res.sendStatus(204);
 }
 
-module.exports = { getListings, getMyListings, getListingById, createListing, addOffer, withdraw };
+module.exports = { getListings, getMyListings, getMyOffers, answerOffer, getListingById, createListing, addOffer, withdraw };

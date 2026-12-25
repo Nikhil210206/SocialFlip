@@ -2,13 +2,15 @@ import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import AuthLayout from "../components/AuthLayout";
 import { useAuth } from "../context/AuthContext";
+import { useApiData } from "../lib/useApiData";
 
 export default function LoginPage() {
   const { login, sessionExpired } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const config = useApiData("/api/config");
   const from = location.state?.from;
-  const redirectTo = /^\/(sell|profile|admin|marketplace\/[a-f0-9]{24})$/i.test(from) ? from : "/marketplace";
+  const redirectTo = /^\/(sell|profile|offers|admin|marketplace\/[a-f0-9]{24})$/i.test(from) ? from : "/marketplace";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,7 +33,10 @@ export default function LoginPage() {
 
   return (
     <AuthLayout title="Log in">
-      {sessionExpired && !error && (
+      {location.state?.passwordChanged && !error && (
+        <p role="status" className="notice mb-6">Your password is changed. Log in with the new one.</p>
+      )}
+      {sessionExpired && !location.state?.passwordChanged && !error && (
         <p role="status" className="notice mb-6">
           Your session expired. Please log in again.
         </p>
@@ -74,7 +79,10 @@ export default function LoginPage() {
         </button>
       </form>
 
-      <p className="mt-6">
+      {config.data?.emailEnabled && (
+        <p className="mt-6"><Link to="/forgot-password" className="text-link">Forgot your password?</Link></p>
+      )}
+      <p className={config.data?.emailEnabled ? "mt-2" : "mt-6"}>
         No account?{" "}
         <Link to="/signup" className="text-link">
           Sign up

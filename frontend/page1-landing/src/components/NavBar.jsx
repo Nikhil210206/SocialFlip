@@ -30,7 +30,7 @@ export default function Navbar() {
     const onDrawing = location.pathname === "/" && overHero && !isMobileMenuOpen;
 
     const links = [...BASE_LINKS];
-    if (user) links.push({ name: "My listings", path: "/profile" });
+    if (user) links.push({ name: "My listings", path: "/profile" }, { name: "My offers", path: "/offers" });
     if (user?.role === "admin") links.push({ name: "Admin", path: "/admin" });
     const [logoutError, setLogoutError] = useState("");
 

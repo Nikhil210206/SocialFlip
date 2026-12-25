@@ -15,7 +15,7 @@ async function createAdmin() {
 
     await connectDB();
     await User.init();
-    const admin = new User({ name, email, role: "admin" });
+    const admin = new User({ name, email, role: "admin", emailVerifiedAt: new Date() });
     await admin.setPassword(password);
     await admin.save();
     console.log("Admin account created.");

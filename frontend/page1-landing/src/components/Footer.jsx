@@ -59,6 +59,8 @@ export default function Footer() {
           <Link to="/">Home</Link>
           <Link to="/marketplace">Marketplace</Link>
           <Link to="/sell">Sell an account</Link>
+          <Link to="/terms">Terms</Link>
+          <Link to="/privacy">Privacy</Link>
         </nav>
       </div>
       <div ref={ref} className="night-square" aria-hidden="true"><canvas /><canvas /></div>

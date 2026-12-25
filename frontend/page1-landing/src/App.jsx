@@ -3,6 +3,7 @@ import { Link, Navigate, Route, Routes, useLocation, useNavigationType } from "r
 import NavBar from "./components/NavBar";
 import LandingPage from "./components/Landing";
 import Footer from "./components/Footer";
+import ConfirmEmail from "./components/ConfirmEmail";
 import { useAuth } from "./context/AuthContext";
 
 const MarketplacePage = lazy(() => import("./pages/Marketplace"));
@@ -11,7 +12,15 @@ const SellPage = lazy(() => import("./pages/Sell"));
 const ProfilePage = lazy(() => import("./pages/Profile"));
 const LoginPage = lazy(() => import("./pages/Login"));
 const SignupPage = lazy(() => import("./pages/Signup"));
+const OffersPage = lazy(() => import("./pages/Offers"));
+const ForgotPasswordPage = lazy(() => import("./pages/ForgotPassword"));
+const ResetPasswordPage = lazy(() => import("./pages/ResetPassword"));
+const VerifyEmailPage = lazy(() => import("./pages/VerifyEmail"));
+const TermsPage = lazy(() => import("./pages/Terms"));
+const PrivacyPage = lazy(() => import("./pages/Privacy"));
 const AdminPage = lazy(() => import("./pages/Admin"));
+
+const BARE_PAGES = ["/login", "/signup", "/forgot-password", "/reset-password", "/verify-email"];
 
 function ProtectedRoute({ children, admin = false }) {
   const { user, loading } = useAuth();
@@ -33,7 +42,7 @@ function NotFound() {
 
 export default function App() {
   const { pathname } = useLocation();
-  const bare = pathname === "/login" || pathname === "/signup";
+  const bare = BARE_PAGES.includes(pathname);
   const home = pathname === "/";
   const navigationType = useNavigationType();
 
@@ -46,6 +55,7 @@ export default function App() {
     <div className="paper flex min-h-screen flex-col">
       {!bare && <NavBar />}
       <main className={bare || home ? "flex-1" : "flex-1 pt-[72px]"}>
+        {!bare && !home && <ConfirmEmail />}
         <Suspense fallback={<p className="shell py-14" role="status">Loading…</p>}>
           <Routes>
             <Route path="/" element={<LandingPage />} />
@@ -54,9 +64,15 @@ export default function App() {
             <Route path="/sell" element={<ProtectedRoute><SellPage /></ProtectedRoute>} />
             <Route path="/dashboard" element={<Navigate to="/profile" replace />} />
             <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+            <Route path="/offers" element={<ProtectedRoute><OffersPage /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute admin><AdminPage /></ProtectedRoute>} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
+            <Route path="/terms" element={<TermsPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
